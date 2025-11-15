@@ -1,0 +1,152 @@
+# Make Séquentiel – Phase 1 du Projet Systèmes Distribués (Ensimag 3A)
+
+## 1. Structure générale du projet
+
+L'implémentation de la phase *Make séquentiel* du projet est organisée comme suit :
+
+sysd-make/
+│
+├── cmd/
+│ └── make_seq/
+│ └── main.go # Point d’entrée du make séquentiel
+│
+├── internal/
+│ ├── parser/
+│ │ └── parser.go # Parseur de Makefile
+│ ├── graph/
+│ │ ├── graph.go # Construction du DAG (graphe orienté)
+│ │ └── scheduler.go # Tri topologique + détection des cycles
+│ ├── types/
+│ │ └── types.go # Structures : Rule, Node, Graph...
+│ └── executor/
+│ └── executor.go # (Optionnel) exécution réelle des commandes
+│
+├── tests/
+│ └── makefiles/
+│ ├── simple.mk
+│ ├── chain.mk
+│ ├── tree.mk
+│ ├── multi_level.mk
+│ ├── realistic.mk
+│ └── cyclic.mk
+│
+└── go.mod
+
+yaml
+Copier le code
+
+---
+
+##  2. Objectif de cette étape
+
+Cette étape implémente un **make séquentiel minimal**, comprenant :
+
+- parsing d’un Makefile simplifié  
+- construction d’un **DAG** (Directed Acyclic Graph)  
+- vérification des dépendances  
+- détection des cycles  
+- tri topologique (ordre d'exécution)  
+- visualisation ASCII du graphe  
+
+➡ *Cette version n’est pas distribuée : elle prépare le travail de la séance 2 (RPC Ping-Pong).*
+
+---
+
+##  3. Rôle détaillé de chaque fichier
+
+###  `cmd/make_seq/main.go`
+Point d’entrée du programme.  
+Il :
+
+1. lit le Makefile (argument CLI)  
+2. appelle le parseur  
+3. construit le graphe des dépendances  
+4. affiche le graphe brut  
+5. affiche la représentation ASCII  
+6. effectue le tri topologique  
+7. (optionnel) exécute les commandes  
+
+---
+
+###  `internal/types/types.go`
+Contient les structures essentielles :
+
+- **Rule** : règle du Makefile (target, deps, commande)
+- **Node** : nœud du graphe (cible + pointeurs vers dépendances)
+- **Graph** : map `target → Node`
+- **Makefile** : ensemble des règles parsées
+
+---
+
+###  `internal/parser/parser.go`
+Responsable de la **lecture du Makefile** :
+
+- détecte les lignes `target: deps...`
+- associe la commande (ligne indentée par tab)
+- ignore commentaires + lignes vides
+- vérifie la syntaxe
+
+Renvoie un objet `Makefile`.
+
+---
+
+###  `internal/graph/graph.go`
+Construit le **graphe orienté** :
+
+- crée un `Node` par cible
+- relie toutes les dépendances
+- erreur si une dépendance n'a pas de règle
+- renvoie un `Graph`
+
+---
+
+###  `internal/graph/scheduler.go`
+Implémente le **tri topologique** :
+
+- calcule le degré entrant de chaque nœud
+- algorithme de Kahn
+- file des nœuds sans dépendances
+- détection des cycles (si tous les nœuds ne sont pas triés)
+
+---
+
+### `internal/executor/executor.go` (optionnel)
+Exécute réellement les commandes associées à chaque cible :
+
+- exécution `sh -c`
+- affichage stdout/stderr
+- gestion des erreurs
+
+---
+
+## 4. Tests fournis
+
+Les fichiers tests situés dans `tests/makefiles/` permettent de valider :
+
+| Makefile        | Description |
+|-----------------|-------------|
+| `simple.mk`     | Cas minimal |
+| `chain.mk`      | Dépendances linéaires |
+| `tree.mk`       | Structure en arbre |
+| `multi_level.mk` | Plusieurs niveaux |
+| `realistic.mk`  | Mini-projet C simulé |
+| `cyclic.mk`     | Dépendances circulaires (doit échouer) |
+
+---
+
+## 5. Exécution du programme
+
+Depuis la racine du projet :
+
+###Exécuter sur un Makefile simple
+
+```bash
+go run cmd/make_seq/main.go tests/makefiles/simple.mk
+🔹 Projet réaliste
+bash
+Copier le code
+go run cmd/make_seq/main.go tests/makefiles/realistic.mk
+🔹 Détection d’un cycle
+bash
+Copier le code
+go run cmd/make_seq/main.go tests/makefiles/cyclic.mk

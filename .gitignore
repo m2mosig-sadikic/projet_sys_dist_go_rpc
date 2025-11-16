@@ -1,0 +1,44 @@
+# Binaires
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+/cmd/launcher/launcher
+/cmd/launcher/launcher.exe
+
+# Fichiers de test
+*.test
+*.out
+coverage.txt
+coverage.html
+
+# Fichiers de logs
+*.log
+exec.log
+
+# Dépendances Go
+/vendor/
+go.sum
+
+# IDEs et éditeurs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Fichiers système
+Thumbs.db
+ehthumbs.db
+
+# Fichiers de build
+/build/
+/dist/
+/bin/
+
+# Fichiers temporaires
+tmp/
+temp/
+*.tmp

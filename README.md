@@ -161,3 +161,32 @@ Exemple de calcul automatique par le programme :
 * Débit = 1024 bytes / 0.033643 ms ≈ 30.42 MB/s ≈ 243.36 Mbps
 
 Les valeurs réelles dépendent du site et des nœuds Grid5000.
+
+### 11. Envoyer des fichiers
+Il existe désormais deux nouvelles options qui permettent d'envoyer des fichiers.
+
+Avec `-sendfile`, on peut envoyer le fichier avec le chemin donné. La durée d'envoi du fichier sera automatiquement mesurée.
+
+En plus, avec `-remotename`, on peut spécifier le nom correspondant sur le serveur lorsque le fichier est reçu.
+
+Sur le serveur:
+```bash
+./pingpong listen 0.0.0.0:9000
+```
+Sur le client:
+```bash
+./pingpong -listen 0.0.0.0:9001 -target <premier-node> -sendfile ./file_to_send.txt -remotename remote_name.txt
+```
+#### Exemple
+```bash
+./pingpong -listen 0.0.0.0:9001 -target gros-76.nancy.grid5000.fr:9000 -sendfile pingpong.go -remotename sent.go
+```
+<br>
+
+Exemple de sortie donnée par le programme:
+```
+2025/11/16 13:12:28 RPC server listening on 0.0.0.0:9001
+2025/11/16 13:12:28 Using callback address: gros-84.nancy.grid5000.fr:9001
+2025/11/16 13:12:28 File transfer complete
+2025/11/16 13:12:28 Transferred 8282 bytes in 8.453526ms → 7.84 Mbps
+```

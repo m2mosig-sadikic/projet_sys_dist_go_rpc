@@ -1,206 +1,331 @@
 package main
 
 import (
-    "flag"
-    "fmt"
-    "log"
-    "net"
-    "net/rpc"
-    "os"
-    "sync"
-    "time"
+	"flag"
+	"fmt"
+	"log"
+	"net"
+	"net/rpc"
+	"io"
+	"path/filepath"
+	"os"
+	"sync"
+	"time"
 )
 
 type PingArgs struct {
-    Data      []byte
-    ReplyAddr string
+	Data      []byte
+	ReplyAddr string
 }
 
 type PingReply struct{}
 
 type PongArgs struct{
-    Data []byte
+	Data []byte
 }
 
 type PongReply struct{}
 
 type RPCNode struct {
-    pongChan chan time.Time
-    mu       sync.Mutex
+	pongChan chan time.Time
+	mu       sync.Mutex
 }
 
+type FileChunk struct {
+	Filename string
+	Offset   int64
+	Data     []byte
+	Final    bool
+}
+
+type FileChunkReply struct{}
+
 func (n *RPCNode) Ping(args *PingArgs, reply *PingReply) error {
-    conn, err := net.DialTimeout("tcp", args.ReplyAddr, 5*time.Second)
-    if err != nil {
-        return fmt.Errorf("cannot dial back to %s: %v", args.ReplyAddr, err)
-    }
-    client := rpc.NewClient(conn)
-    defer client.Close()
+	conn, err := net.DialTimeout("tcp", args.ReplyAddr, 5*time.Second)
+	if err != nil {
+		return fmt.Errorf("cannot dial back to %s: %v", args.ReplyAddr, err)
+	}
+	client := rpc.NewClient(conn)
+	defer client.Close()
 
-    pongArgs := &PongArgs{Data: []byte{1}}
-    var pongReply PongReply
+	pongArgs := &PongArgs{Data: []byte{1}}
+	var pongReply PongReply
 
-    if err := client.Call("RPCNode.Pong", pongArgs, &pongReply); err != nil {
-        return fmt.Errorf("pong error: %v", err)
-    }
-    return nil
+	if err := client.Call("RPCNode.Pong", pongArgs, &pongReply); err != nil {
+		return fmt.Errorf("pong error: %v", err)
+	}
+	return nil
 }
 
 func (n *RPCNode) Pong(args *PongArgs, reply *PongReply) error {
-    n.mu.Lock()
-    defer n.mu.Unlock()
-    select {
-    case n.pongChan <- time.Now():
-    default:
-        log.Println("Warning: pongChan full")
-    }
-    return nil
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	select {
+	case n.pongChan <- time.Now():
+	default:
+		log.Println("Warning: pongChan full")
+	}
+	return nil
 }
 
 func startRPCServer(listenAddr string, node *RPCNode) error {
-    if err := rpc.Register(node); err != nil {
-        return err
-    }
-    l, err := net.Listen("tcp", listenAddr)
-    if err != nil {
-        return err
-    }
-    go rpc.Accept(l)
-    return nil
+	if err := rpc.Register(node); err != nil {
+		return err
+	}
+	l, err := net.Listen("tcp", listenAddr)
+	if err != nil {
+		return err
+	}
+	go rpc.Accept(l)
+	return nil
 }
 
 func runPingPong(targetAddr, myListenAddr string, size int, iterations int, warmup int, node *RPCNode) ([]time.Duration, error) {
-    conn, err := net.DialTimeout("tcp", targetAddr, 5*time.Second)
-    if err != nil {
-        return nil, fmt.Errorf("connection failed: %v", err)
-    }
-    client := rpc.NewClient(conn)
-    defer client.Close()
+	conn, err := net.DialTimeout("tcp", targetAddr, 5*time.Second)
+	if err != nil {
+		return nil, fmt.Errorf("connection failed: %v", err)
+	}
+	client := rpc.NewClient(conn)
+	defer client.Close()
 
-    times := make([]time.Duration, 0, iterations)
+	times := make([]time.Duration, 0, iterations)
 
-    for i := 0; i < warmup+iterations; i++ {
-        data := make([]byte, size)
-        for j := range data {
-            data[j] = byte(j % 256)
-        }
+	for i := 0; i < warmup+iterations; i++ {
+		data := make([]byte, size)
+		for j := range data {
+			data[j] = byte(j % 256)
+		}
 
-        t1 := time.Now()
+		t1 := time.Now()
 
-        pingArgs := &PingArgs{Data: data, ReplyAddr: myListenAddr}
-        var pingReply PingReply
+		pingArgs := &PingArgs{Data: data, ReplyAddr: myListenAddr}
+		var pingReply PingReply
 
-        done := make(chan error, 1)
-        go func() {
-            done <- client.Call("RPCNode.Ping", pingArgs, &pingReply)
-        }()
+		done := make(chan error, 1)
+		go func() {
+			done <- client.Call("RPCNode.Ping", pingArgs, &pingReply)
+		}()
 
-        var t2 time.Time
+		var t2 time.Time
 
-        select {
-        case t2 = <-node.pongChan:
-            select {
-            case err := <-done:
-                if err != nil {
-                    return nil, fmt.Errorf("ping RPC error: %v", err)
-                }
-            case <-time.After(5 * time.Second):
-                return nil, fmt.Errorf("timeout waiting for ping RPC to complete")
-            }
-        case <-time.After(10 * time.Second):
-            return nil, fmt.Errorf("timeout waiting for pong")
-        }
+		select {
+		case t2 = <-node.pongChan:
+			select {
+			case err := <-done:
+				if err != nil {
+					return nil, fmt.Errorf("ping RPC error: %v", err)
+				}
+			case <-time.After(5 * time.Second):
+				return nil, fmt.Errorf("timeout waiting for ping RPC to complete")
+			}
+		case <-time.After(10 * time.Second):
+			return nil, fmt.Errorf("timeout waiting for pong")
+		}
 
-        elapsed := t2.Sub(t1)
-        if i >= warmup {
-            times = append(times, elapsed)
-        }
-    }
-    return times, nil
+		elapsed := t2.Sub(t1)
+		if i >= warmup {
+			times = append(times, elapsed)
+		}
+	}
+	return times, nil
+}
+
+// ouvre le fichier déposé, va jusqu'à l'offset et y écrit le chunk envoyé
+// parce que la tête de fonction suit le format d'une fonction RPC, la fonction est automatiquement reconnue
+func (n *RPCNode) ReceiveFileChunk(args *FileChunk, reply *FileChunkReply) error {
+	// f comme descripteur du fichier
+	f, err := os.OpenFile(args.Filename, os.O_CREATE|os.O_WRONLY, 0644)
+	if err != nil {
+		return fmt.Errorf("cannot open file: %v", err)
+	}
+	defer f.Close() // ferme le descripteur du fichier avant de sortir la fonction
+
+	if _, err := f.Seek(args.Offset, 0); err != nil {
+		return fmt.Errorf("seek error: %v", err)
+	}
+
+	if _, err := f.Write(args.Data); err != nil {
+		return fmt.Errorf("write error: %v", err)
+	}
+
+	if args.Final {
+		log.Printf("File %s fully received\n", args.Filename)
+	}
+	return nil
+}
+
+// répartit le fichier fourni
+// appele la fonction RPC de recevoir chaque chunk pour reconstruire le fichier à l'autre côté
+func sendFile(client *rpc.Client, filepath, remoteFilename string) error {
+	const chunkSize = 64 * 1024 // 64 kB
+
+	f, err := os.Open(filepath)
+	if err != nil {
+		return fmt.Errorf("cannot open file: %v", err)
+	}
+	defer f.Close()
+
+	buf := make([]byte, chunkSize) // crée une slice de la taille de chunkSize
+	offset := int64(0)
+
+	for {
+		n, err := f.Read(buf) // n: nombre d'octets lus
+		if err != nil && err != io.EOF {
+			return fmt.Errorf("read error: %v", err)
+		}
+
+		final := (err == io.EOF) // final true si fin du fichier trouvé dans le buffer
+
+		chunk := &FileChunk{
+			Filename: remoteFilename,
+			Offset:   offset,
+			Data:     buf[:n],
+			Final:    final,
+		}
+
+		var reply FileChunkReply
+		if err := client.Call("RPCNode.ReceiveFileChunk", chunk, &reply); err != nil {
+			return fmt.Errorf("RPC error while sending chunk: %v", err)
+		}
+
+		offset += int64(n)
+
+		if final {
+			break
+		}
+	}
+
+	return nil
+}
+
+// établit une connection à la cible et y envoie le fichier donné
+func sendFileToNode(targetAddr, localPath, remoteName string) error {
+	// etablir une connection avec un delai maximal pour l'essai de connexion
+	conn, err := net.DialTimeout("tcp", targetAddr, 5*time.Second)
+	if err != nil {
+		return fmt.Errorf("dial failed: %v", err)
+	}
+	defer conn.Close()
+
+	client := rpc.NewClient(conn) // établit une connexion RPC à la cible
+	defer client.Close()
+
+	return sendFile(client, localPath, remoteName)
 }
 
 func avg(durations []time.Duration) time.Duration {
-    if len(durations) == 0 {
-        return 0
-    }
-    var sum time.Duration
-    for _, d := range durations {
-        sum += d
-    }
-    return sum / time.Duration(len(durations))
+	if len(durations) == 0 {
+		return 0
+	}
+	var sum time.Duration
+	for _, d := range durations {
+		sum += d
+	}
+	return sum / time.Duration(len(durations))
+}
+
+func getFileSize(path string) (int64, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return 0, err
+	}
+	return info.Size(), nil
 }
 
 func main() {
-    listen := flag.String("listen", "0.0.0.0:9000", "listen address")
-    target := flag.String("target", "", "target address")
-    advertise := flag.String("advertise", "", "callback address")
-    size := flag.Int("size", 1, "message size")
-    iters := flag.Int("iters", 10, "iterations")
-    warmup := flag.Int("warmup", 2, "warmup iterations")
-    rttSize1 := flag.Duration("rtt", 0, "RTT for size=1")
-    flag.Parse()
+	listen := flag.String("listen", "0.0.0.0:9000", "listen address")
+	target := flag.String("target", "", "target address")
+	advertise := flag.String("advertise", "", "callback address")
+	size := flag.Int("size", 1, "message size")
+	iters := flag.Int("iters", 10, "iterations")
+	warmup := flag.Int("warmup", 2, "warmup iterations")
+	rttSize1 := flag.Duration("rtt", 0, "RTT for size=1")
+	fileToSend := flag.String("sendfile", "", "local file to send")
+	remoteName := flag.String("remotename", "", "name of file on remote node")
+	flag.Parse()
 
-    node := &RPCNode{pongChan: make(chan time.Time, 100)}
+	node := &RPCNode{pongChan: make(chan time.Time, 100)}
 
-    if err := startRPCServer(*listen, node); err != nil {
-        fmt.Fprintf(os.Stderr, "Cannot start RPC server: %v\n", err)
-        os.Exit(1)
-    }
-    log.Printf("RPC server listening on %s\n", *listen)
+	if err := startRPCServer(*listen, node); err != nil {
+		fmt.Fprintf(os.Stderr, "Cannot start RPC server: %v\n", err)
+		os.Exit(1)
+	}
+	log.Printf("RPC server listening on %s\n", *listen)
 
-    if *target == "" {
-        log.Println("Server mode: waiting...")
-        select{}
-    }
+	// Déterminer l'adresse de callback
+	myAddr := *advertise
+	if myAddr == "" {
+		_, port, _ := net.SplitHostPort(*listen)
+		hostname, _ := os.Hostname()
+		myAddr = net.JoinHostPort(hostname, port)
+	}
+	log.Printf("Using callback address: %s\n", myAddr)
 
-    if *target == *listen {
-        fmt.Fprintln(os.Stderr, "Error: target must differ from listen")
-        os.Exit(1)
-    }
+	// Mode serveur seul
+	if *target == "" {
+		log.Println("Server mode: waiting...")
+		select{}
+	}
 
-    myAddr := *advertise
-    if myAddr == "" {
-        _, port, _ := net.SplitHostPort(*listen)
-        hostname, _ := os.Hostname()
-        myAddr = net.JoinHostPort(hostname, port)
-    }
+	if *target == *listen {
+		fmt.Fprintln(os.Stderr, "Error: target must differ from listen")
+		os.Exit(1)
+	}
 
-    log.Printf("Using callback address: %s\n", myAddr)
+	time.Sleep(100 * time.Millisecond)
 
-    time.Sleep(100 * time.Millisecond)
+	// Nouveau : transfert de fichier si demandé
+	if *fileToSend != "" {
+		if *remoteName == "" {
+			*remoteName = filepath.Base(*fileToSend)
+		}
+		start := time.Now()
+		if err := sendFileToNode(*target, *fileToSend, *remoteName); err != nil {
+			log.Fatalf("File transfer failed: %v", err)
+		}
+		elapsed := time.Since(start)
+		log.Println("File transfer complete")
+		sizeBytes, err := getFileSize(*fileToSend)
+		if err != nil {
+			log.Fatalf("Cannot get file size: %v", err)
+		}
+		throughput := float64(sizeBytes) / elapsed.Seconds() // octets/sec
+		mbps := throughput * 8 / 1_000_000
+		log.Printf("Transferred %d bytes in %v → %.2f Mbps\n", sizeBytes, elapsed, mbps)
+		return
+	}
 
-    log.Printf("Starting measurements to %s...\n", *target)
+	log.Printf("Starting measurements to %s...\n", *target)
+	times, err := runPingPong(*target, myAddr, *size, *iters, *warmup, node)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Ping-pong error: %v\n", err)
+		os.Exit(1)
+	}
 
-    times, err := runPingPong(*target, myAddr, *size, *iters, *warmup, node)
-    if err != nil {
-        fmt.Fprintf(os.Stderr, "Ping-pong error: %v\n", err)
-        os.Exit(1)
-    }
+	avgt := avg(times)
+	fmt.Printf("\n=== Results for size=%d bytes ===\n", *size)
+	for i, d := range times {
+		fmt.Printf("%02d: %v\n", i+1, d)
+	}
+	fmt.Printf("Avg (t2-t1): %v\n", avgt)
 
-    avgt := avg(times)
-    fmt.Printf("\n=== Results for size=%d bytes ===\n", *size)
-    for i, d := range times {
-        fmt.Printf("%02d: %v\n", i+1, d)
-    }
-    fmt.Printf("Avg (t2-t1): %v\n", avgt)
+	if *size == 1 {
+		latency := avgt / 2
+		fmt.Printf("\n=== Affine model ===\nRTT=%v\nLatency=%v\n", avgt, latency)
+		return
+	}
 
-    if *size == 1 {
-        latency := avgt / 2
-        fmt.Printf("\n=== Affine model ===\nRTT=%v\nLatency=%v\n", avgt, latency)
-        return
-    }
-
-    fmt.Printf("\n=== Affine model ===\n")
-    if *rttSize1 > 0 {
-        transfer := avgt - *rttSize1
-        if transfer > 0 {
-            tput := float64(*size) / transfer.Seconds()
-            mbps := tput * 8 / 1_000_000
-            fmt.Printf("RTT(size=1): %v\nTransfer: %v\nThroughput: %.2f MBps (%.2f Mbps)\n", *rttSize1, transfer, tput/1_000_000, mbps)
-        } else {
-            fmt.Println("Warning: negative transfer time")
-        }
-    } else {
-        fmt.Println("Run size=1 first to compute RTT, then rerun with -rtt <RTT>")
-    }
+	fmt.Printf("\n=== Affine model ===\n")
+	if *rttSize1 > 0 {
+		transfer := avgt - *rttSize1
+		if transfer > 0 {
+			tput := float64(*size) / transfer.Seconds()
+			mbps := tput * 8 / 1_000_000
+			fmt.Printf("RTT(size=1): %v\nTransfer: %v\nThroughput: %.2f MBps (%.2f Mbps)\n", *rttSize1, transfer, tput/1_000_000, mbps)
+		} else {
+			fmt.Println("Warning: negative transfer time")
+		}
+	} else {
+		fmt.Println("Run size=1 first to compute RTT, then rerun with -rtt <RTT>")
+	}
 }

@@ -190,3 +190,33 @@ Exemple de sortie donnée par le programme:
 2025/11/16 13:12:28 File transfer complete
 2025/11/16 13:12:28 Transferred 8282 bytes in 8.453526ms → 7.84 Mbps
 ```
+## 12. Recevoir des fichiers
+Il est aussi possible de recevoir les contenus des fichiers du serveur.
+
+Avec `-readfile` et le chemin du fichier demandé on peut récupérer un fichier. Par défaut, le contenu sera affiché dans le `stdout`.
+
+Si on veut enregistrer le contenu du fichier dans un fichier locale, c'est possible avec l'option `-remotename`. Ici cette option sert à spécifier le nom du fichier local. Le fichier sera sauvegardé dans le répertoire actuel du client.
+
+#### Exemple
+```bash
+./pingpong -target gros-76.nancy.grid5000.fr:9000 -readfile file_to_read.txt
+```
+La sortie du client:
+```
+2025/11/16 14:33:32 RPC server listening on 0.0.0.0:9000
+2025/11/16 14:33:32 Using callback address: gros-84.nancy.grid5000.fr:9000
+Contents of remote file 'file_to_read.txt' (25 bytes):
+this is the file to read
+```
+Avec `-remotename`:
+```bash
+./pingpong -target gros-76.nancy.grid5000.fr:9000 -readfile file_to_read.txt -remotename file_to_save.txt
+```
+<br>
+
+La sortie du client:
+```
+2025/11/16 14:33:41 RPC server listening on 0.0.0.0:9000
+2025/11/16 14:33:41 Using callback address: gros-84.nancy.grid5000.fr:9000
+2025/11/16 14:33:41 Remote file 'file_to_read.txt' saved locally as 'file_to_save.txt' (25 bytes)
+```

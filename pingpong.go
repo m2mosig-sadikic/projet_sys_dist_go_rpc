@@ -40,6 +40,14 @@ type FileChunk struct {
 
 type FileChunkReply struct{}
 
+type ReadFileArgs struct {
+	Name string
+}
+
+type ReadFileReply struct {
+	Data []byte
+}
+
 func (n *RPCNode) Ping(args *PingArgs, reply *PingReply) error {
 	conn, err := net.DialTimeout("tcp", args.ReplyAddr, 5*time.Second)
 	if err != nil {
@@ -213,6 +221,38 @@ func sendFileToNode(targetAddr, localPath, remoteName string) error {
 	return sendFile(client, localPath, remoteName)
 }
 
+// lit le nom du fichier et retourne le contenu correspondant
+func (n *RPCNode) ReadFile(args *ReadFileArgs, reply *ReadFileReply) error {
+	data, err := os.ReadFile(args.Name)
+	if err != nil {
+		return fmt.Errorf("cannot read file: %v", err)
+	}
+	reply.Data = data
+	log.Printf("File '%s' accessed\n", args.Name)
+	return nil
+}
+
+// lit les données du fichier sur le serveur
+func readFileFromNode(targetAddr, remoteName string) ([]byte, error) {
+	conn, err := net.DialTimeout("tcp", targetAddr, 5*time.Second)
+	if err != nil {
+		return nil, fmt.Errorf("connection failed: %v", err)
+	}
+	defer conn.Close()
+
+	client := rpc.NewClient(conn)
+	defer client.Close()
+
+	args := &ReadFileArgs{Name: remoteName}
+	var reply ReadFileReply
+
+	if err := client.Call("RPCNode.ReadFile", args, &reply); err != nil {
+		return nil, err
+	}
+	return reply.Data, nil
+}
+
+
 func avg(durations []time.Duration) time.Duration {
 	if len(durations) == 0 {
 		return 0
@@ -242,6 +282,7 @@ func main() {
 	rttSize1 := flag.Duration("rtt", 0, "RTT for size=1")
 	fileToSend := flag.String("sendfile", "", "local file to send")
 	remoteName := flag.String("remotename", "", "name of file on remote node")
+	readFile := flag.String("readfile", "", "name of remote file to read")
 	flag.Parse()
 
 	node := &RPCNode{pongChan: make(chan time.Time, 100)}
@@ -259,7 +300,7 @@ func main() {
 		hostname, _ := os.Hostname()
 		myAddr = net.JoinHostPort(hostname, port)
 	}
-	log.Printf("Using callback address: %s\n", myAddr)
+	// log.Printf("Using callback address: %s\n", myAddr)
 
 	// Mode serveur seul
 	if *target == "" {
@@ -292,6 +333,30 @@ func main() {
 		throughput := float64(sizeBytes) / elapsed.Seconds() // octets/sec
 		mbps := throughput * 8 / 1_000_000
 		log.Printf("Transferred %d bytes in %v → %.2f Mbps\n", sizeBytes, elapsed, mbps)
+		return
+	}
+
+	if *readFile != "" {
+		if *target == "" {
+			log.Fatal("Must specify -target to read a file")
+		}
+
+		data, err := readFileFromNode(*target, *readFile)
+		if err != nil {
+			log.Fatalf("Failed to read remote file: %v", err)
+		}
+
+		localName := *readFile
+		if *remoteName != "" {
+			localName = *remoteName
+			if err := os.WriteFile(localName, data, 0644); err != nil {
+				log.Fatalf("Failed to save file: %v", err)
+			} else {
+				log.Printf("Remote file '%s' saved locally as '%s' (%d bytes)", *readFile, localName, len(data))
+			}
+		} else {
+			fmt.Printf("Contents of remote file '%s' (%d bytes):\n%s", *readFile, len(data), string(data))
+		}
 		return
 	}
 

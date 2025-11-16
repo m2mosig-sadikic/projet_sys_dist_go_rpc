@@ -162,7 +162,7 @@ Exemple de calcul automatique par le programme :
 
 Les valeurs réelles dépendent du site et des nœuds Grid5000.
 
-### 11. Envoyer des fichiers
+## 11. Envoyer des fichiers
 Il existe désormais deux nouvelles options qui permettent d'envoyer des fichiers.
 
 Avec `-sendfile`, on peut envoyer le fichier avec le chemin donné. La durée d'envoi du fichier sera automatiquement mesurée.

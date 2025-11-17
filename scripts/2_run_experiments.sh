@@ -34,10 +34,8 @@ echo "📁 Résultats sauvegardés dans: $RESULTS_DIR"
 echo ""
 
 # Sauvegarder les informations de l'expérience
-cd ..
-GIT_SHA=$(git rev-parse HEAD 2>/dev/null || echo "unknown")
-GIT_BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
-cd scripts
+GIT_SHA="manual_copy"
+GIT_BRANCH="pingpong-GoRPC"
 
 cat > "$RESULTS_DIR/experiment_info.txt" << EOF
 ==============================================

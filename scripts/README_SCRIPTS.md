@@ -12,6 +12,7 @@ scripts/
 ├── 4_generate_plots.R      # Génération des courbes
 ├── master.sh               # Script tout-en-un
 └── README_SCRIPTS.md       # Ce fichier
+pingpong.go
 ```
 
 ## 🚀 Utilisation rapide (recommandé)
@@ -19,19 +20,8 @@ scripts/
 ### Sur votre machine locale
 
 ```bash
-# 1. Créer le dossier scripts
-cd projet_sys_dist_go_rpc
-mkdir -p scripts
-cd scripts
-
-# 2. Créer les 5 scripts (copier le contenu des artifacts)
-# Rendre les scripts bash exécutables
-chmod +x *.sh
-
-# 3. Pousser sur GitLab
-git add scripts/
-git commit -m "Ajout des scripts d'automatisation pour l'étape 5"
-git push
+# 1. Cloner le projet (avec HTTPS pour éviter les problèmes SSH)
+git clone https://gitlab.ensimag.fr/sadikic/projet_sys_dist_go_rpc.git
 ```
 
 ### Sur Grid5000
@@ -44,12 +34,35 @@ ssh nancy
 # 2. Réserver 2 nœuds pour 1 heure
 oarsub -l /nodes=2,walltime=01:00:00 -I
 
-# 3. Cloner le projet (avec HTTPS pour éviter les problèmes SSH)
+mkdir -p ~/scripts
 cd ~
-git clone https://gitlab.ensimag.fr/sadikic/projet_sys_dist_go_rpc.git
-cd projet_sys_dist_go_rpc/scripts
 
-# 4. Lancer le script master (tout automatique!)
+# 3. Créer les fichiers
+# Créer pingpong.go
+nano pingpong.go
+# Copie-colle le contenu de pingpong.go, sauvegarde (Ctrl+X, Y, Enter)
+
+# Créer chaque script
+cd scripts
+nano 1_setup_g5k.sh
+# Copie-colle le contenu, sauvegarde
+
+nano 2_run_experiments.sh
+# Copie-colle le contenu, sauvegarde
+
+nano 3_collect_results.sh
+# Copie-colle le contenu, sauvegarde
+
+nano 4_generate_plots.R
+# Copie-colle le contenu, sauvegarde
+
+nano master.sh
+# Copie-colle le contenu, sauvegarde
+
+# 4. Rendre exécutables
+chmod +x *.sh
+
+# 5. Lancer le script master (tout automatique!)
 ./master.sh
 ```
 
@@ -135,13 +148,6 @@ scp -r votre-login@access.grid5000.fr:~/projet_sys_dist_go_rpc/scripts/results_*
 
 ## ⚠️ Résolution de problèmes
 
-### Problème : Clé SSH ne fonctionne pas
-
-**Solution :** Utiliser HTTPS pour cloner :
-```bash
-git clone https://gitlab.ensimag.fr/sadikic/projet_sys_dist_go_rpc.git
-```
-
 ### Problème : Module Go non trouvé
 
 ```bash
@@ -165,18 +171,6 @@ pkill -f pingpong
 # Vérifier les logs
 ssh NODE1 "cat /tmp/pingpong_server.log"
 ```
-
-## 🎓 Pour la Séance 3 (évaluation partielle: 3 points)
-
-Ce que vous devez montrer :
-
-1. **Démo du make distribué** (1 point) - pas encore fait, c'est une autre étape
-2. **Tableau résumé et courbes** (2 points) - ✅ C'EST CES SCRIPTS !
-
-Les fichiers à présenter :
-- `statistics.txt` : tableau résumé des performances
-- Les 4 fichiers PNG : courbes de performance
-- `experiment_info.txt` : traçabilité (date, SHA git, nœuds)
 
 ## 📞 Besoin d'aide ?
 

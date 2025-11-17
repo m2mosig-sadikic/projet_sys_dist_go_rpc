@@ -24,8 +24,8 @@ if [ -z "$OAR_FILE_NODES" ]; then
     echo "  1. ssh votre-login@access.grid5000.fr"
     echo "  2. ssh nancy"
     echo "  3. oarsub -l /nodes=2,walltime=01:00:00 -I"
-    echo "  4. git clone https://gitlab.ensimag.fr/sadikic/projet_sys_dist_go_rpc.git"
-    echo "  5. cd projet_sys_dist_go_rpc/scripts"
+    echo "  4. Les fichiers doivent déjà être copiés"
+    echo "  5. cd scripts"
     echo "  6. ./master.sh"
     echo ""
     exit 1

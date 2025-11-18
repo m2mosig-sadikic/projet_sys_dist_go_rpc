@@ -1,7 +1,7 @@
 # Phase 1 --- Make Séquentiel
 
 Ce module implémente la première partie du projet : une version
-**séquentielle** simplifiée de GNU Make**.**\
+**séquentielle** simplifiée de **GNU Make**.
 Elle comprend : parsing d'un Makefile, construction d'un DAG, tri
 topologique et exécution locale.
 
@@ -43,44 +43,48 @@ topologique et exécution locale.
 
 ### `internal/types/types.go`
 
-Définit toutes les structures utilisées : - `Rule` : règle du Makefile\
-- `Node` : nœud du DAG\
-- `Graph` : graphe des règles\
+Définit toutes les structures utilisées : 
+- `Rule` : règle du Makefile
+- `Node` : nœud du DAG
+- `Graph` : graphe des règles
 - `Makefile` : ensemble des règles parsées
 
 ------------------------------------------------------------------------
 
 ### `internal/parser/parser.go`
 
-Responsable du parsing : - lit un Makefile simplifié\
-- extrait cibles, dépendances et commandes\
-- gère la syntaxe et les erreurs\
+Responsable du parsing : 
+- lit un Makefile simplifié
+- extrait cibles, dépendances et commandes
+- gère la syntaxe et les erreurs
 - renvoie un objet `Makefile` structuré
 
 ------------------------------------------------------------------------
 
 ### `internal/graph/graph.go`
 
-Construit le **DAG** : - crée un nœud par cible\
-- relie les dépendances\
-- détecte les dépendances sans règle associée\
+Construit le **DAG** : 
+- crée un nœud par cible
+- relie les dépendances
+- détecte les dépendances sans règle associée
 - renvoie une structure `Graph` complète
 
 ------------------------------------------------------------------------
 
 ### `internal/graph/scheduler.go`
 
-Implémente le **tri topologique** (algorithme de Kahn) : - calcule les
-degrés entrants\
-- identifie les nœuds disponibles\
-- génère un ordre d'exécution valide\
+Implémente le **tri topologique** (algorithme de Kahn) : 
+- calcule les degrés entrants
+- identifie les nœuds disponibles
+- génère un ordre d'exécution valide
 - détecte les cycles
 
 ------------------------------------------------------------------------
 
 ### `internal/executor/executor.go` (optionnel)
 
-Permet d'exécuter les commandes via `sh -c` : - affichage stdout/stderr\
+Permet d'exécuter les commandes via `sh -c` : 
+- affichage stdout/stderr
 - gestion des erreurs
 
 ------------------------------------------------------------------------

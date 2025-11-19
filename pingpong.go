@@ -281,7 +281,7 @@ func main() {
 	warmup := flag.Int("warmup", 2, "warmup iterations")
 	rttSize1 := flag.Duration("rtt", 0, "RTT for size=1")
 	fileToSend := flag.String("sendfile", "", "local file to send")
-	remoteName := flag.String("remotename", "", "name of file on remote node")
+	remoteName := flag.String("remotename", "", "name of the specific file name")
 	readFile := flag.String("readfile", "", "name of remote file to read")
 	flag.Parse()
 
@@ -327,13 +327,14 @@ func main() {
 		elapsed := time.Since(start)
 		log.Println("File transfer complete")
 		sizeBytes, err := getFileSize(*fileToSend)
+		sizeMegabytes := sizeBytes / 1_000_000
 		if err != nil {
 			log.Fatalf("Cannot get file size: %v", err)
 		}
 		throughput := float64(sizeBytes) / elapsed.Seconds() // octets/sec
 		mbps := throughput * 8 / 1_000_000
-		log.Printf("Transferred %d bytes in %v → %.2f Mbps\n", sizeBytes, elapsed, mbps)
-		return
+		fmt.Printf("Transferred %d bytes (%d Megabytes) in %v → %.2f Mbps\n", sizeBytes, sizeMegabytes, elapsed, mbps)
+		// return
 	}
 
 	if *readFile != "" {
@@ -341,10 +342,21 @@ func main() {
 			log.Fatal("Must specify -target to read a file")
 		}
 
+		start := time.Now()
 		data, err := readFileFromNode(*target, *readFile)
+		elapsed := time.Since(start)
+
 		if err != nil {
 			log.Fatalf("Failed to read remote file: %v", err)
+		} else {
+			log.Println("File transfer complete")
 		}
+		sizeBytes := len(data)
+		sizeMegabytes := sizeBytes / 1_000_000
+
+		throughput := float64(sizeBytes) / elapsed.Seconds()
+		mbps := throughput * 8 / 1_000_000
+		fmt.Printf("Downloaded %d bytes (%d Megabytes) in %v → %.2f Mbps\n", sizeBytes, sizeMegabytes, elapsed, mbps)
 
 		localName := *readFile
 		if *remoteName != "" {
@@ -357,7 +369,7 @@ func main() {
 		} else {
 			fmt.Printf("Contents of remote file '%s' (%d bytes):\n%s", *readFile, len(data), string(data))
 		}
-		return
+		// return
 	}
 
 	log.Printf("Starting measurements to %s...\n", *target)

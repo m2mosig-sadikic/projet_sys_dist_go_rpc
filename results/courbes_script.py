@@ -3,7 +3,6 @@ import pandas as pd
 import glob
 import os
 
-# Ordnerstruktur
 folders = {
     "Download": "download",
     "Upload": "upload",
@@ -11,7 +10,6 @@ folders = {
     "Latency": "latency"
 }
 
-# Einheiten für die Metriken
 units = {
     "Download": "Mbps",
     "Upload": "Mbps",
@@ -19,7 +17,6 @@ units = {
     "Latency": "ms"
 }
 
-# matplotlib Style
 plt.style.use('ggplot')
 fig, axes = plt.subplots(2, 2, figsize=(16, 10))
 axes = axes.flatten()
@@ -27,7 +24,6 @@ axes = axes.flatten()
 for idx, (metric, folder) in enumerate(folders.items()):
     ax = axes[idx]
     
-    # Lade Rohdaten
     raw_file = os.path.join(folder, f"{metric.lower()}_throughput.log") if metric in ["Download", "Upload"] else os.path.join(folder, f"{metric.lower()}_ms.log")
     df = pd.read_csv(raw_file, header=None, names=["user_host", "timestamp", "value"])
     
@@ -44,7 +40,6 @@ for idx, (metric, folder) in enumerate(folders.items()):
     with open(max_file) as f: max_val = float(f.read().strip())
     with open(min_file) as f: min_val = float(f.read().strip())
     
-    # Plot der Rohwerte
     ax.plot(df['value'], label=f'valeurs de {metric}', color='tab:blue', linewidth=2)
     
     # Plot avg, min, max
@@ -59,5 +54,4 @@ for idx, (metric, folder) in enumerate(folders.items()):
     ax.grid(True, alpha=0.3)
 
 plt.tight_layout()
-# plt.show()
 plt.savefig("courbes.pdf", dpi=1000)

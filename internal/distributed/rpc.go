@@ -1,23 +1,43 @@
 package distributed
 
-import "errors"
+// =============== EXECUTION RPC ===================
 
-// Request envoyé par le master au worker
 type ExecRequest struct {
-    Target string // nom de la tâche
-    Cmd    string // commande shell à exécuter
+    Target string
+    Cmd    string
 }
 
-// Réponse envoyée par le worker
 type ExecResponse struct {
     Success bool
     Output  string
     Error   string
+
+    // Liste des fichiers produits (nouvelle exigence séance 3)
+    ProducedFiles []string
 }
 
-// Interface RPC exposée par le worker
-type WorkerRPC interface {
-    Execute(req ExecRequest, res *ExecResponse) error
+// =============== FILE TRANSFER RPC ===================
+
+// Requête pour récupérer un fichier
+type GetFileRequest struct {
+    Filename string
 }
 
-var ErrEmptyCommand = errors.New("commande vide")
+// Réponse contenant les données du fichier
+type GetFileResponse struct {
+    Data []byte
+    Err  string
+}
+
+// Requête pour déposer un fichier
+type PutFileRequest struct {
+    Filename string
+    Data     []byte
+}
+
+// Réponse PutFile
+type PutFileResponse struct {
+    Success bool
+    Err     string
+}
+

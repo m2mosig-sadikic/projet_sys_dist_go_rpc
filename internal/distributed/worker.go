@@ -5,13 +5,48 @@ import (
     "fmt"
     "net"
     "net/rpc"
+    "os"
     "os/exec"
+    "path/filepath"
 )
 
-// Worker structure RPC
-type Worker struct{}
+type Worker struct {
+    BaseDir string
+}
 
-// Méthode RPC appelée par le master
+// Lecture d’un fichier depuis le worker
+func (w *Worker) GetFile(path string, reply *[]byte) error {
+    full := filepath.Join(w.BaseDir, path)
+
+    data, err := os.ReadFile(full)
+    if err != nil {
+        return err
+    }
+
+    *reply = data
+    return nil
+}
+
+// Écriture d’un fichier reçu du master
+func (w *Worker) PutFile(args struct {
+    Path string
+    Data []byte
+}, reply *bool) error {
+
+    full := filepath.Join(w.BaseDir, args.Path)
+
+    os.MkdirAll(filepath.Dir(full), 0o755)
+
+    err := os.WriteFile(full, args.Data, 0o644)
+    if err != nil {
+        return err
+    }
+
+    *reply = true
+    return nil
+}
+
+// Exécution d’une commande dans le répertoire du worker
 func (w *Worker) Execute(req ExecRequest, res *ExecResponse) error {
 
     if req.Cmd == "" {
@@ -19,19 +54,18 @@ func (w *Worker) Execute(req ExecRequest, res *ExecResponse) error {
         return nil
     }
 
-    fmt.Printf("[WORKER] Exécution de %s : %s\n", req.Target, req.Cmd)
+    fmt.Printf("[WORKER] (%s) Exécution : %s\n", req.Target, req.Cmd)
 
-    // Exécution réelle
     cmd := exec.Command("sh", "-c", req.Cmd)
+    cmd.Dir = w.BaseDir
 
     var out bytes.Buffer
-    var stderr bytes.Buffer
     cmd.Stdout = &out
-    cmd.Stderr = &stderr
+    cmd.Stderr = &out
 
     err := cmd.Run()
 
-    res.Output = out.String() + stderr.String()
+    res.Output = out.String()
 
     if err != nil {
         res.Success = false
@@ -43,23 +77,26 @@ func (w *Worker) Execute(req ExecRequest, res *ExecResponse) error {
     return nil
 }
 
-// Lance un worker RPC sur un port donné
 func StartWorker(port string) error {
 
-    rpcServer := rpc.NewServer()
-    err := rpcServer.Register(&Worker{})
-    if err != nil {
-        return fmt.Errorf("erreur register RPC: %w", err)
-    }
+    base := "/tmp/sysd_worker_" + port
+    os.MkdirAll(base, 0o755)
+
+    w := &Worker{BaseDir: base}
+
+    server := rpc.NewServer()
+    server.Register(w)
 
     ln, err := net.Listen("tcp", ":"+port)
     if err != nil {
-        return fmt.Errorf("listen error: %w", err)
+        return err
     }
 
-    fmt.Println("[WORKER] En écoute sur", port)
+    fmt.Println("[WORKER] En écoute sur port", port, "— répertoire :", base)
+
     for {
         conn, _ := ln.Accept()
-        go rpcServer.ServeConn(conn)
+        go server.ServeConn(conn)
     }
 }
+

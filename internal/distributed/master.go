@@ -2,88 +2,118 @@ package distributed
 
 import (
     "fmt"
-    "log"
     "net/rpc"
+    "os"
+    "path/filepath"
 
-    "sysd-make/internal/types"
     "sysd-make/internal/graph"
+    "sysd-make/internal/types"
 )
 
-// Master distribué : attribut les tâches aux workers
 type DistributedMaster struct {
-    Workers []string // adresses worker ex: ["localhost:8001", "localhost:8002"]
-    Next    int      // index round-robin
+    Workers []string
+    Next    int
 }
 
-// Constructeur
 func NewMaster(workers []string) *DistributedMaster {
-    return &DistributedMaster{
-        Workers: workers,
-        Next:    0,
-    }
+    return &DistributedMaster{Workers: workers}
 }
 
-// Attribution round-robin
 func (m *DistributedMaster) pickWorker() string {
     w := m.Workers[m.Next]
     m.Next = (m.Next + 1) % len(m.Workers)
     return w
 }
 
-// Exécution distribuée
-func (m *DistributedMaster) RunDistributed(makefile types.Makefile) error {
+// Envoi d'un fichier au worker
+func sendFile(worker string, filePath string) error {
 
-    // Construire le graphe
-    g, err := graph.BuildGraph(&makefile)
+    data, err := os.ReadFile(filePath)
     if err != nil {
-        return fmt.Errorf("erreur construction graphe : %w", err)
+        return err
     }
 
-    // Tri topologique
+    args := struct {
+        Path string
+        Data []byte
+    }{
+        Path: filepath.Base(filePath),
+        Data: data,
+    }
+
+    var reply bool
+
+    client, err := rpc.Dial("tcp", worker)
+    if err != nil {
+        return err
+    }
+    defer client.Close()
+
+    return client.Call("Worker.PutFile", args, &reply)
+}
+
+// Exécution distante d'une règle
+func (m *DistributedMaster) execOnWorker(worker string, rule types.Rule) error {
+
+    client, err := rpc.Dial("tcp", worker)
+    if err != nil {
+        return err
+    }
+    defer client.Close()
+
+    req := ExecRequest{
+        Target: rule.Target,
+        Cmd:    rule.Cmd,
+    }
+
+    var res ExecResponse
+
+    err = client.Call("Worker.Execute", req, &res)
+    if err != nil {
+        return err
+    }
+
+    if !res.Success {
+        return fmt.Errorf(res.Error)
+    }
+
+    fmt.Println("✓ OK :", rule.Target)
+    return nil
+}
+
+func (m *DistributedMaster) RunDistributed(makefile types.Makefile) error {
+
+    g, err := graph.BuildGraph(&makefile)
+    if err != nil {
+        return err
+    }
+
     order, err := graph.TopoSort(g)
     if err != nil {
-        return fmt.Errorf("erreur topo sort : %w", err)
+        return err
     }
 
     fmt.Println("\n=== Début exécution distribuée ===")
 
-    // Exécuter les règles une par une
     for _, target := range order {
 
         rule := makefile.Rules[target]
 
-        // pas de commande → rien à faire
-        if rule.Cmd == "" {
-            continue
+        worker := m.pickWorker()
+        fmt.Println("[MASTER] Envoi →", worker, "::", target)
+
+        // ➤ TRANSFERT DES FICHIERS DE DÉPENDANCES
+        for _, dep := range rule.Deps {
+            depFile := dep + ".txt"
+            if _, err := os.Stat(depFile); err == nil {
+                sendFile(worker, depFile)
+            }
         }
 
-        workerAddr := m.pickWorker()
-        fmt.Println("[MASTER] Envoi à", workerAddr, "->", target)
-
-        // Connexion RPC
-        client, err := rpc.Dial("tcp", workerAddr)
+        // ➤ EXÉCUTION DISTANTE
+        err := m.execOnWorker(worker, rule)
         if err != nil {
-            return fmt.Errorf("erreur connexion worker %s : %w", workerAddr, err)
-        }
-
-        req := ExecRequest{
-            Target: rule.Target,
-            Cmd:    rule.Cmd,
-        }
-
-        var res ExecResponse
-
-        // Appel RPC
-        err = client.Call("Worker.Execute", req, &res)
-        if err != nil {
-            return fmt.Errorf("RPC error: %w", err)
-        }
-
-        // Vérification résultat
-        if !res.Success {
-            log.Println("[MASTER] Erreur exécutée :", res.Error)
-        } else {
-            fmt.Println("✓", target, "OK")
+            return err
         }
     }
 

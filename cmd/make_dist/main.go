@@ -3,9 +3,8 @@ package main
 import (
     "fmt"
     "os"
-
-    "sysd-make/internal/parser"
     "sysd-make/internal/distributed"
+    "sysd-make/internal/parser"
 )
 
 func main() {
@@ -18,20 +17,14 @@ func main() {
     makefilePath := os.Args[1]
     workers := os.Args[2:]
 
-    fmt.Println("Makefile:", makefilePath)
-    fmt.Println("Workers :", workers)
-
-    // Parser le Makefile
     mf, err := parser.ParseMakefile(makefilePath)
     if err != nil {
         panic(err)
     }
 
-    // Construire le master distribué
     master := distributed.NewMaster(workers)
 
-    // Lancer l'exécution distribuée
-    err = master.RunDistributed(*mf)  // <-- correction ici
+    err = master.RunDistributed(*mf)
     if err != nil {
         panic(err)
     }

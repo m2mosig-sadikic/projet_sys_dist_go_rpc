@@ -1,4 +1,4 @@
-# Phase 1 --- Make Séquentiel
+# Séance 2 --- Make Séquentiel
 
 Ce module implémente la première partie du projet : une version
 **séquentielle** simplifiée de **GNU Make**.
@@ -116,7 +116,7 @@ go run cmd/make_seq/main.go tests/makefiles/cyclic.mk
 ```
 
 ================================================================================
-# Phase 3 — Implémentation du Make Distribué avec RPC et Transport Automatique
+# Séance 3 — Implémentation du Make Distribué avec RPC et Transport Automatique
 (Travail réalisé pour la séance 3)
 
 Cette phase ajoute une version distribuée de Make, sans NFS, en utilisant

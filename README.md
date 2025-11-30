@@ -125,12 +125,12 @@ workers.
 
 ## Fonctionnalités implémentées
 
-### ✔ Exécution distribuée avec équilibrage centralisé
+### Exécution distribuée avec équilibrage centralisé
 - Master distribue les cibles selon un round-robin.
 - Workers exécutent les commandes via RPC.
 - Graphe et dépendances respectés.
 
-### ✔ Transport automatique des fichiers
+### Transport automatique des fichiers
 Contrairement à une approche NFS (non recommandée),
 chaque worker dispose d’un répertoire isolé :
 
@@ -143,12 +143,12 @@ Avant d'exécuter une règle :
 
 Chaque worker travaille ainsi dans son propre espace local.
 
-### ✔ Synchronisation des dépendances
+### Synchronisation des dépendances
 Ordre topo respecté :
 - une cible est envoyée seulement si toutes ses dépendances sont terminées
 - les fichiers associés aux dépendances sont copiés automatiquement
 
-### ✔ Fonctionnement observé sur G5K
+### Fonctionnement observé sur G5K
 Exécution réelle sur 3 nœuds :
 - master : gros-81
 - workers : gros-95 et gros-97
@@ -162,7 +162,7 @@ Fichiers finaux vérifiés sur :
 - /tmp/sysd_worker_8001
 - /tmp/sysd_worker_8002
 
-### ✔ Robustesse
+### Robustesse
 - Pas de NFS → pas de contention, pas de corruption
 - Isolation complète des workers
 - RPC simple et portable

@@ -224,7 +224,7 @@ Une forte dispersion indique une instabilité du réseau.
 
 ### 2. `plot_rtt_ci.png` — Moyennes + IC à 95%
 
-![](test_results/nancy-gros/pingpong_20251202_013454/plots/plot_rtt_ci.png.png)
+![](test_results/nancy-gros/pingpong_20251202_013454/plots/plot_rtt_ci.png)
 Affiche :
 
 - la **moyenne du RTT** pour chaque taille,  

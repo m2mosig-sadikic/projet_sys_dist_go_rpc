@@ -16,7 +16,7 @@ Le launcher fournit :
 ---
 
 # 📦 Architecture du module
-
+```bash
 project
 ┣ 📂cmd
 ┃ ┗ 📂launcher
@@ -34,7 +34,7 @@ project
 ┃ ├── logger.go → copie isolée pour tests
 ┃ └── types.go → copie isolée pour tests
 ┣ go.mod
-
+```
 
 ---
 

@@ -207,9 +207,10 @@ Ces valeurs sont enregistrées dans `statistics.csv`.
 
 ---
 
-## Interprétation des Graphiques
+## Interprétation des Graphiques (exemples du serveur Gros)
 
 ### 1. `plot_rtt_raw.png` — Points bruts
+![](test_results/nancy-gros/pingpong_20251202_013454/plots/plot_rtt_raw.png)
 Montre les **510 mesures individuelles** (30 mesures × 17 tailles).  
 Utile pour :
 
@@ -222,6 +223,8 @@ Une forte dispersion indique une instabilité du réseau.
 ---
 
 ### 2. `plot_rtt_ci.png` — Moyennes + IC à 95%
+
+![](test_results/nancy-gros/pingpong_20251202_013454/plots/plot_rtt_ci.png.png)
 Affiche :
 
 - la **moyenne du RTT** pour chaque taille,  
@@ -233,6 +236,8 @@ Un intervalle large ⇒ réseau variable ou congestionné
 ---
 
 ### 3. `plot_rtt_boxplot.png` — Boîtes à moustaches
+
+![](test_results/nancy-gros/pingpong_20251202_013454/plots/plot_rtt_boxplot.png)
 Montre la distribution des 30 mesures :
 
 - boîte = 50% des valeurs  
@@ -245,12 +250,16 @@ Idéal pour visualiser la variabilité et les anomalies ponctuelles.
 ---
 
 ### 4. `plot_throughput.png` — Débit (Mbps)
+
+![](test_results/nancy-gros/pingpong_20251202_013454/plots/plot_throughput.png)
 Montre comment le **débit évolue avec la taille des messages**.  
 La courbe atteint typiquement un **plateau**, correspondant à la **bande passante maximale** du réseau.
 
 ---
 
 ### 5. `plot_affine_model.png` — Modèle Affine vs Mesures Réelles
+
+![](test_results/nancy-gros/pingpong_20251202_013454/plots/plot_affine_model.png)
 Nous comparons les mesures au **modèle affine** :
 
 - Points = valeurs mesurées  
@@ -261,6 +270,8 @@ Un **R² proche de 1** signifie que le modèle explique bien les variations obse
 ---
 
 ### 6. `plot_distribution_*.png` — Histogrammes par taille
+
+![](test_results/nancy-gros/pingpong_20251202_013454/plots/plot_distribution_65536.png)
 Pour chaque taille, nous analysons la distribution :
 
 - histogramme des 30 valeurs  

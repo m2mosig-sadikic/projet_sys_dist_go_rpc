@@ -289,6 +289,86 @@ Les paramètres obtenus (`affine_model_params.csv`) sont :
 - **Détecter anomalies** (écarts importants)
 ---
 
+### Comparaison des résultats des tests entre les serveurs
+
+### 1. Comparaison du Throughput (Débit)
+
+![Comparaison de débit en fonction de la taille du message](comparaison_serveurs_plots/comparison_throughput.png)
+
+Cette courbe révèle deux groupes distincts de performances :
+
+**Groupe haute performance (>10 Gbps) :**
+- **Leckenstein** domine avec un plateau maximal autour de 11 800 Mbps (~11.5 Gbps)
+- **Gros** suit de près avec environ 10 600 Mbps (~10.3 Gbps)
+
+**Groupe performance standard (~6 Gbps) :**
+- Montcalm, Parasilo, Econome et Orion atteignent tous un plateau entre 5 800 et 6 700 Mbps
+
+**Observations clés :**
+- Tous les serveurs montrent une courbe caractéristique en S :
+  - démarrage lent pour les petits messages (<1 KB),
+  - montée rapide entre 1 MB et 10 MB,
+  - puis stabilisation vers un plateau
+- Le plateau est atteint autour de 10-100 MB, indiquant la saturation de la bande passante disponible
+- Les écarts de performance entre sites (×2 entre Leckenstein et Orion) suggèrent des différences matérielles (cartes réseau 10G vs 25G/40G) ou des configurations réseau spécifiques à chaque site
+
+---
+
+### 2. Throughput Maximal par Site
+
+![Description de l'image](comparaison_serveurs_plots/comparison_throughput_max.png)
+
+Ce graphique en barres confirme la hiérarchie des performances :
+
+**Interprétations possibles :**
+- Leckenstein et Gros sont probablement équipés de cartes réseau plus récentes ou bénéficient d'une infrastructure réseau optimisée
+- La différence de ~5 000 Mbps entre les deux groupes correspond typiquement à l'écart entre des interfaces 10G "classiques" et des configurations optimisées ou des interfaces 25G
+- La relative homogénéité du groupe standard (écart de seulement 900 Mbps) suggère une génération matérielle commune
+
+---
+
+### 3. Comparaison de la Latence Moyenne
+
+![Comparaison de latence moyenne en fonction de la taille du message](comparaison_serveurs_plots/comparison_latency.png)
+
+**Pour les petits messages (<1 MB) :**
+- Toutes les latences restent dans une fourchette très serrée (0.4 à 1 ms)
+- Leckenstein montre une latence légèrement supérieure (~0.8-1 ms) pour les messages <10 KB, probablement due à un overhead de traitement plus important sur des équipements haute performance
+
+**Pour les grands messages (>10 MB) :**
+- Les courbes divergent significativement, reflétant directement les différences de bande passante
+- Gros et Leckenstein maintiennent les latences les plus basses grâce à leur débit élevé
+- Les sites du groupe standard montrent une convergence des latences pour les très gros messages (>1 GB), indiquant que tous sont limités par des facteurs similaires (saturation du lien, buffers réseau, etc.)
+
+**Point remarquable :**
+- L'échelle logarithmique révèle une croissance quasi-linéaire de la latence avec la taille du message au-delà de 1 MB
+- Cohérent avec le modèle affine : **Latence + Taille/Bande_passante**
+
+---
+
+### 4. Latence Minimale par Site
+
+![Comparaison de la latence minimale entre les serveurs](comparaison_serveurs_plots/comparison_latency_min.png)
+
+Ce graphique capture la latence incompressible du réseau (mesurée avec des messages de 1 byte) :
+
+- **Orion : 0.46 ms** (meilleure latence minimale)
+- **Econome : 0.48 ms**
+- **Gros : 0.50 ms**
+- **Parasilo : 0.55 ms**
+- **Montcalm : 0.63 ms**
+- **Leckenstein : 1.00 ms** (latence minimale la plus élevée)
+
+**Analyse :**
+- Leckenstein, malgré son débit exceptionnel, présente une latence de base 2× supérieure aux meilleurs sites, suggérant soit :
+  - une topologie réseau plus complexe,
+  - un overhead de traitement additionnel (pare-feu, switch de niveau supérieur, etc.)
+
+- La corrélation inverse entre débit maximal et latence minimale (Leckenstein vs Orion) confirme le compromis classique latence/bande passante :
+  - les infrastructures optimisées pour le très haut débit introduisent souvent des traitements supplémentaires qui augmentent la latence de base
+
+---
+
 
 
 

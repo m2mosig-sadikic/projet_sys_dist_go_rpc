@@ -29,11 +29,11 @@ project
 ┣ 📂tests
 ┃ ┗ 📂launcher
 ┃ ├── launch_test.go → tests unitaires
+| ├── launch_bench_test.go → benchmarks de performance
 ┃ ├── launcher.go → copie isolée pour tests
 ┃ ├── logger.go → copie isolée pour tests
 ┃ └── types.go → copie isolée pour tests
 ┣ go.mod
-└ README.md
 
 
 ---
@@ -73,6 +73,7 @@ func main() {
 
     fmt.Println(res.Stdout)
 }
+```
 
 # 📚 Description du comportement
 
@@ -84,14 +85,14 @@ Le launcher :
 
 3. Récupère le code retour (Exit Code)
 
-4. Mesure la durée d'exécution
+4. Mesure la durée dexécution
 
 5. Log tout dans exec.log
 
 Exemple d’entrée :
-
+```bash
 --cmd "sleep 1"
-
+```
 Exemple d’extrait de log :
 
 EXEC: sleep 1
@@ -119,3 +120,58 @@ Les tests actuels couvrent :
 - codes de retour non nuls
 - commandes pipées
 - enchaînements de commandes (cmd1 && cmd2)
+
+
+⚡ Mesures de performance (Benchmarks)
+
+Ce module inclut également des benchmarks Go permettant de mesurer :
+
+la performance brute du launcher (overhead interne)
+
+le coût minimal d’une commande vide (/bin/sh -c "")
+
+le coût d’une commande courte (true, echo hello)
+
+Ces benchmarks permettent d’isoler le coût intrinsèque du launcher, indépendamment du réseau, du RPC ou du système distribué.
+
+▶️ Exécution des benchmarks
+```bash
+go test ./tests/launcher -bench=. -run=^$
+
+```
+
+Les résultats permettent de déterminer :
+
+le coût du spawn de processus
+
+la latence minimale locale
+
+la limite de débit du launcher avant RPC
+
+🌐 Intégration dans le système distribué
+
+Dans la suite du projet (ping-pong RPC + Grid5000), le launcher servira de base pour mesurer :
+
+1️⃣ Performance locale
+
+Benchmark → coût intrinsèque du launcher.
+
+2️⃣ Performance RPC
+
+Ping-pong Go RPC → latence + débit.
+
+3️⃣ Performance I/O
+
+Ping-pong + lecture/écriture de fichiers.
+
+4️⃣ Performance globale distribuée
+
+Coût total : RPC + lancement de commande + I/O + orchestration.
+
+Des scripts automatisés Grid5000 permettront :
+
+l’exécution reproductible des tests sur plusieurs nœuds
+
+la collecte des données (CSV, logs)
+
+la génération des graphes finaux (latence, débit, overhead)

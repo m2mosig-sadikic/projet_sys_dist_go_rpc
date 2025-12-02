@@ -416,7 +416,8 @@ def main():
     plot_affine_model(data, stats_data, results_dir)
     
     # Histogrammes
-    for size in [1048576, 16777216, 268435456]:
+    hist_sizes = [1, 1024, 65536, 1048576, 16777216, 67108864, 268435456, 536870912, 1073741824, 2147483648, 4294967296]
+    for size in hist_sizes:
         if size in data['size_bytes']:
             plot_distribution(data, results_dir, size)
     

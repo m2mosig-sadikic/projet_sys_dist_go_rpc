@@ -31,7 +31,9 @@ MESSAGE_SIZES=(
     536870912        # 512 MB
     1073741824       # 1 GB
     2147483648       # 2 GB
+    4294967296       # 4 GB
 )
+
 
 ITERATIONS=30                   # Nombre d'itérations par test (min 30 pour IC)
 WARMUP=5                        # Itérations de chauffe

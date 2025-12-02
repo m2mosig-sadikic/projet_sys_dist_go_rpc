@@ -1,93 +1,222 @@
-# Projet_Sys_Dist_Go_RPC
+# Grid5000 — Guide d'exécution du programme PingPong (Go)
 
+Ce guide décrit étape par étape comment générer une clé SSH, accéder à Grid5000, réserver des nœuds, compiler et exécuter le programme PingPong écrit en Go. Cette version garantit que le Pong est envoyé uniquement après réception complète du message.
 
+---
 
-## Getting started
+## 1. Générer une clé SSH
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://gitlab.ensimag.fr/sadikic/projet_sys_dist_go_rpc.git
-git branch -M main
-git push -uf origin main
+```bash
+ssh-keygen -t ed25519 -C "ton_email@example.com"
 ```
 
-## Integrate with your tools
+Note : retenez le chemin où sont générées votre clé **privée** et **publique**. Et cette clé publique doit être la même que celle que vous avez fournie sur Grid5000. (Ouvrez l’e-mail que nous avons reçu de Mr.Mounier pour la configuration de Grid5000 : il contient une URL où vous devez définir votre mot de passe ainsi que votre clé SSH publique.)
 
-- [ ] [Set up project integrations](https://gitlab.ensimag.fr/sadikic/projet_sys_dist_go_rpc/-/settings/integrations)
+---
 
-## Collaborate with your team
+## 2. Connexion au front-end Grid5000
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+```bash
+ssh -i <chemin-vers-votre-cle-privee> <votre-login>@access.grid5000.fr
+```
 
-## Test and Deploy
+---
 
-Use the built-in continuous integration in GitLab.
+## 3. Se connecter à un site (ex : Nancy)
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+```bash
+ssh nancy
+```
 
-***
+---
 
-# Editing this README
+## 4. Réserver 2 nœuds pendant 1 heure (ou autre durée)
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+```bash
+oarsub -l /nodes=2,walltime=01:00:00 -I
+```
 
-## Suggestions for a good README
+Après exécution, vous serez automatiquement connecté à l'un des nœuds.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Pour afficher le nom des nœuds réservés :
 
-## Name
-Choose a self-explaining name for your project.
+```bash
+cat $OAR_FILE_NODES
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Pour vous connecter à l'autre nœud :
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```bash
+ssh <nom-du-node>
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+---
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+## 5. Créer le fichier `pingpong.go`
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Sur l'un des nœuds :
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+```bash
+nano pingpong.go
+```
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+Collez le contenu du fichier disponible dans votre dépôt GitLab.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+---
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## 6. Installer Go sur le nœud
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+```bash
+module load go/1.18
+go version
+```
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+---
 
-## License
-For open source projects, say how it is licensed.
+## 7. Compiler le programme
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+```bash
+go build -o pingpong pingpong.go
+chmod +x pingpong
+```
+
+Un fichier exécutable `pingpong` sera généré.
+
+---
+
+## 8. Copier le binaire vers l'autre nœud
+
+```bash
+scp pingpong <nom-de-l-autre-node>:/home/<votre-login>/
+```
+
+---
+
+## 9. Exécuter PingPong
+
+### Sur le premier nœud :
+
+```bash
+./pingpong -listen 0.0.0.0:9000
+```
+
+Le serveur écoute les Pings entrants sur le port 9000 et affiche l’adresse à annoncer pour les callbacks.
+
+### Sur le second nœud :
+
+Reconnectez-vous si nécessaire :
+
+```bash
+ssh -i <chemin-vers-votre-cle-privee> <votre-login>@access.grid5000.fr
+ssh nancy
+ssh <nom-de-l-autre-node>
+```
+
+Puis lancez le client PingPong :
+
+```bash
+./pingpong -listen 0.0.0.0:9001 -target <adresse-premier-node>:9000 -size 1024 -iters 20 -warmup 3
+```
+
+* `-listen` : port sur lequel ce nœud écoute les Pongs
+* `-target` : adresse du nœud cible (premier nœud)
+* `-size` : taille du message Ping en octets
+* `-iters` : nombre d’itérations de mesure
+* `-warmup` : nombre d’itérations de chauffe (non comptées dans la moyenne)
+
+Vous pouvez modifier la taille du message avec :
+
+```bash
+-size <taille-en-octets>
+```
+
+---
+
+## 10. Mesure de la latence et débit
+
+### 1️ RTT et Latence (size=1)
+
+```bash
+./pingpong -listen 0.0.0.0:9001 -target <premier-node>:9000 -size 1 -iters 50 -warmup 5
+```
+Par exemple:
+RTT moyen (size=1) : 1.204074 ms
+Latence A → B (RTT/2) : 602.037 µs
+
+Cela correspond au temps aller-retour minimal d’un petit message RPC sur Grid5000.
+
+### 2️ Débit réel pour size=1024 bytes
+
+Après avoir mesuré le RTT, relancez avec `-size 1024` et l’option `-rtt` :
+
+```bash
+./pingpong -listen 0.0.0.0:9001 -target <premier-node>:9000 -size 1024 -iters 20 -warmup 3 -rtt 1.204074ms
+```
+
+Exemple de calcul automatique par le programme :
+
+* RTT (size=1) = 1.204074 ms
+* Temps total (t2-t1) = ~1.237717 ms
+* Temps de transfert = (t2-t1) - RTT = ~0.033643 ms
+* Débit = 1024 bytes / 0.033643 ms ≈ 30.42 MB/s ≈ 243.36 Mbps
+
+Les valeurs réelles dépendent du site et des nœuds Grid5000.
+
+## 11. Envoyer des fichiers
+Il existe désormais deux nouvelles options qui permettent d'envoyer des fichiers.
+
+Avec `-sendfile`, on peut envoyer le fichier avec le chemin donné. La durée d'envoi du fichier sera automatiquement mesurée.
+
+En plus, avec `-remotename`, on peut spécifier le nom correspondant sur le serveur lorsque le fichier est reçu.
+
+Sur le serveur:
+```bash
+./pingpong listen 0.0.0.0:9000
+```
+Sur le client:
+```bash
+./pingpong -listen 0.0.0.0:9001 -target <premier-node> -sendfile ./file_to_send.txt -remotename remote_name.txt
+```
+#### Exemple
+```bash
+./pingpong -listen 0.0.0.0:9001 -target gros-76.nancy.grid5000.fr:9000 -sendfile pingpong.go -remotename sent.go
+```
+<br>
+
+Exemple de sortie donnée par le programme:
+```
+2025/11/16 13:12:28 RPC server listening on 0.0.0.0:9001
+2025/11/16 13:12:28 Using callback address: gros-84.nancy.grid5000.fr:9001
+2025/11/16 13:12:28 File transfer complete
+2025/11/16 13:12:28 Transferred 8282 bytes in 8.453526ms → 7.84 Mbps
+```
+## 12. Recevoir des fichiers
+Il est aussi possible de recevoir les contenus des fichiers du serveur.
+
+Avec `-readfile` et le chemin du fichier demandé on peut récupérer un fichier. Par défaut, le contenu sera affiché dans le `stdout`.
+
+Si on veut enregistrer le contenu du fichier dans un fichier locale, c'est possible avec l'option `-remotename`. Ici cette option sert à spécifier le nom du fichier local. Le fichier sera sauvegardé dans le répertoire actuel du client.
+
+#### Exemple
+```bash
+./pingpong -target gros-76.nancy.grid5000.fr:9000 -readfile file_to_read.txt
+```
+La sortie du client:
+```
+2025/11/16 14:33:32 RPC server listening on 0.0.0.0:9000
+2025/11/16 14:33:32 Using callback address: gros-84.nancy.grid5000.fr:9000
+Contents of remote file 'file_to_read.txt' (25 bytes):
+this is the file to read
+```
+Avec `-remotename`:
+```bash
+./pingpong -target gros-76.nancy.grid5000.fr:9000 -readfile file_to_read.txt -remotename file_to_save.txt
+```
+<br>
+
+La sortie du client:
+```
+2025/11/16 14:33:41 RPC server listening on 0.0.0.0:9000
+2025/11/16 14:33:41 Using callback address: gros-84.nancy.grid5000.fr:9000
+2025/11/16 14:33:41 Remote file 'file_to_read.txt' saved locally as 'file_to_save.txt' (25 bytes)
+```

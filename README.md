@@ -161,3 +161,134 @@ Exemple de calcul automatique par le programme :
 * Débit = 1024 bytes / 0.033643 ms ≈ 30.42 MB/s ≈ 243.36 Mbps
 
 Les valeurs réelles dépendent du site et des nœuds Grid5000.
+
+
+## Scripts Automatisés pour effectuer les tests et tracer les graphes
+### Structure & Rôle des Scripts
+
+- **Makefile**  
+  Contient les commandes pour réserver les ressources Grid5000.  
+  - `make run-interactive` : réserve **2 nœuds** et ouvre une session interactive permettant d’exécuter les tests.
+
+- **master_run.sh**  
+  Script principal qui orchestre toute la procédure dans l’ordre :  
+  1. `./run_experiments` — exécute tous les tests pour chaque taille de message (1B → 4GB), lance les warmups, collecte 30 mesures par taille.  
+  2. `./analyse_results.py` — génère tous les graphiques (`.png`) et crée les fichiers statistiques (`.csv`), y compris le modèle affine.
+
+- **test_results**  
+  Les résultats des tests sont placés dans le dossier `test_results`.  
+  Chaque sous-dossier porte le nom du **site** et du **serveur** sur lesquels les mesures ont été effectuées.
+
+### Méthodologie de Mesure & Analyse Statistique
+
+Nous avons exécuté des tests sur plusieurs serveurs **Grid5000** afin de mesurer :
+
+- la **latence (RTT)**,
+- le **débit** (throughput),
+- la **variation statistique** des mesures,
+
+pour des tailles de messages allant de **1 byte à 4 GB**.  
+Pour chaque taille, nous avons effectué **5 warmups** puis **30 mesures réelles**.
+
+### Pourquoi 30 mesures ?
+Le **Théorème Central Limite (TCL)** indique qu’à partir de **30 échantillons**, la *distribution des moyennes* devient **approximativement normale**.  
+Cela nous permet de calculer des **intervalles de confiance à 95%** fiables et de comparer rigoureusement les performances entre serveurs.
+
+### Traitement statistique effectué pour chaque taille
+Pour chaque ensemble de 30 mesures :
+
+- **Moyenne (mean)** : estimation du RTT réel attendu  
+- **Écart-type (std)** : stabilité / dispersion des mesures  
+- **Intervalle de confiance (95%)** : fiabilité de l’estimation  
+- **Médiane** : robuste aux outliers  
+- **Min / Max** : identification des valeurs extrêmes
+
+Ces valeurs sont enregistrées dans `statistics.csv`.
+
+---
+
+## Interprétation des Graphiques
+
+### 1. `plot_rtt_raw.png` — Points bruts
+Montre les **510 mesures individuelles** (30 mesures × 17 tailles).  
+Utile pour :
+
+- repérer les **outliers**,  
+- observer la **dispersion**,  
+- détecter une tendance générale.
+
+Une forte dispersion indique une instabilité du réseau.
+
+---
+
+### 2. `plot_rtt_ci.png` — Moyennes + IC à 95%
+Affiche :
+
+- la **moyenne du RTT** pour chaque taille,  
+- un **intervalle de confiance** (zone grisée).
+
+Un intervalle étroit ⇒ mesures stables  
+Un intervalle large ⇒ réseau variable ou congestionné
+
+---
+
+### 3. `plot_rtt_boxplot.png` — Boîtes à moustaches
+Montre la distribution des 30 mesures :
+
+- boîte = 50% des valeurs  
+- ligne rouge = médiane  
+- moustaches = min/max  
+- points = outliers  
+
+Idéal pour visualiser la variabilité et les anomalies ponctuelles.
+
+---
+
+### 4. `plot_throughput.png` — Débit (Mbps)
+Montre comment le **débit évolue avec la taille des messages**.  
+La courbe atteint typiquement un **plateau**, correspondant à la **bande passante maximale** du réseau.
+
+---
+
+### 5. `plot_affine_model.png` — Modèle Affine vs Mesures Réelles
+Nous comparons les mesures au **modèle affine** :
+
+- Points = valeurs mesurées  
+- Ligne rouge = prédiction du modèle affine
+
+Un **R² proche de 1** signifie que le modèle explique bien les variations observées.
+
+---
+
+### 6. `plot_distribution_*.png` — Histogrammes par taille
+Pour chaque taille, nous analysons la distribution :
+
+- histogramme des 30 valeurs  
+- courbe de densité  
+- ligne verticale = moyenne  
+- test de normalité (Shapiro-Wilk)
+
+Distribution en cloche ⇒ moyenne pertinente  
+Distribution asymétrique ⇒ médiane plus fiable
+
+---
+
+## Modèle Affine (Latence + Bande Passante)
+
+Nous ajustons les données au modèle suivant :
+
+Les paramètres obtenus (`affine_model_params.csv`) sont :
+
+- **latency_ms** : latence incompressible du réseau  
+- **bandwidth_mbps** : bande passante effective  
+- **r_squared** : qualité du modèle (0.99 = excellent)
+
+### Utilisations du modèle :
+- **Prédire** le RTT pour des tailles non testées  
+- **Comparer** mesures réelles vs théoriques  
+- **Détecter anomalies** (écarts importants)
+---
+
+
+
+

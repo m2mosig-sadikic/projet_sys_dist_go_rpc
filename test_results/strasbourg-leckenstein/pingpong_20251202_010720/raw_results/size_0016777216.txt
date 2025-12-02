@@ -1,0 +1,41 @@
+2025/12/02 01:08:17 RPC server listening on 0.0.0.0:9001
+2025/12/02 01:08:17 Using callback address: fleckenstein-8.strasbourg.grid5000.fr:9001
+2025/12/02 01:08:17 Starting measurements to fleckenstein-6.strasbourg.grid5000.fr:9000...
+
+=== Results for size=16777216 bytes ===
+01: 12.232286ms
+02: 12.073032ms
+03: 13.900974ms
+04: 12.462033ms
+05: 12.228147ms
+06: 11.64708ms
+07: 14.778162ms
+08: 11.641177ms
+09: 12.273876ms
+10: 11.7859ms
+11: 11.743428ms
+12: 11.636457ms
+13: 11.990232ms
+14: 12.144593ms
+15: 12.514063ms
+16: 12.061243ms
+17: 12.45334ms
+18: 11.285608ms
+19: 11.902367ms
+20: 11.211897ms
+21: 11.617669ms
+22: 11.654364ms
+23: 12.080518ms
+24: 11.672434ms
+25: 12.379206ms
+26: 12.054938ms
+27: 12.280982ms
+28: 11.28377ms
+29: 12.231833ms
+30: 11.60826ms
+Avg (t2-t1): 12.094328ms
+
+=== Affine model ===
+RTT(size=1): 1.738013ms
+Transfer: 10.356315ms
+Throughput: 1620.00 MBps (12959.99 Mbps)

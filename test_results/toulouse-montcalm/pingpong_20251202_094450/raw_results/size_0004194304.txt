@@ -1,0 +1,41 @@
+2025/12/02 09:45:40 RPC server listening on 0.0.0.0:9001
+2025/12/02 09:45:40 Using callback address: montcalm-9.toulouse.grid5000.fr:9001
+2025/12/02 09:45:41 Starting measurements to montcalm-10.toulouse.grid5000.fr:9000...
+
+=== Results for size=4194304 bytes ===
+01: 5.656142ms
+02: 5.765562ms
+03: 6.627701ms
+04: 5.870908ms
+05: 6.066605ms
+06: 5.714395ms
+07: 6.847154ms
+08: 5.470797ms
+09: 5.661595ms
+10: 5.915829ms
+11: 5.655738ms
+12: 6.76668ms
+13: 5.774982ms
+14: 5.42888ms
+15: 5.623537ms
+16: 6.725038ms
+17: 5.65685ms
+18: 6.043957ms
+19: 5.655841ms
+20: 5.763945ms
+21: 6.45723ms
+22: 5.890048ms
+23: 5.807768ms
+24: 5.781848ms
+25: 6.241927ms
+26: 6.363979ms
+27: 5.824186ms
+28: 5.771705ms
+29: 5.926968ms
+30: 6.333081ms
+Avg (t2-t1): 5.969695ms
+
+=== Affine model ===
+RTT(size=1): 1.122825ms
+Transfer: 4.84687ms
+Throughput: 865.36 MBps (6922.91 Mbps)

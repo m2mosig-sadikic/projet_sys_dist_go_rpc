@@ -168,10 +168,17 @@ Ping-pong + lecture/écriture de fichiers.
 
 Coût total : RPC + lancement de commande + I/O + orchestration.
 
-Des scripts automatisés Grid5000 permettront :
+Exemple de sortie
 
-l’exécution reproductible des tests sur plusieurs nœuds
-
-la collecte des données (CSV, logs)
-
-la génération des graphes finaux (latence, débit, overhead)
+```bash
+goos: linux
+goarch: amd64
+pkg: project/tests/launcher
+cpu: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+BenchmarkLauncherEcho-8      	    2239	    512981 ns/op
+BenchmarkRunEmptyCommand-8   	    2300	    503692 ns/op
+BenchmarkRunTrue-8           	    2256	    859548 ns/op
+BenchmarkRunEcho-8           	    2336	    507876 ns/op
+PASS
+ok  	project/tests/launcher	7.339s
+```

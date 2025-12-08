@@ -210,7 +210,7 @@ Ces valeurs sont enregistrées dans `statistics.csv`.
 ## Interprétation des Graphiques (exemples du serveur Gros)
 
 ### 1. `plot_rtt_raw.png` — Points bruts
-![](test_results/nancy-gros/pingpong_20251202_013454/plots/plot_rtt_raw.png)
+![](test_results/nancy-gros/pingpong_20251202_013454/plots/plot_rtt_raw_log_log.png)
 Montre les **510 mesures individuelles** (30 mesures × 17 tailles).  
 Utile pour :
 
@@ -224,7 +224,7 @@ Une forte dispersion indique une instabilité du réseau.
 
 ### 2. `plot_rtt_ci.png` — Moyennes + IC à 95%
 
-![](test_results/nancy-gros/pingpong_20251202_013454/plots/plot_rtt_ci.png)
+![](test_results/nancy-gros/pingpong_20251202_013454/plots/plot_rtt_ci_log_log.png)
 Affiche :
 
 - la **moyenne du RTT** pour chaque taille,  

@@ -220,3 +220,17 @@ La sortie du client:
 2025/11/16 14:33:41 Using callback address: gros-84.nancy.grid5000.fr:9000
 2025/11/16 14:33:41 Remote file 'file_to_read.txt' saved locally as 'file_to_save.txt' (25 bytes)
 ```
+
+## 13. Résultats des tests
+![Benchmark avec tailles entre 1 Mégaoctet et 10 Gigaoctets avec 3 rondes par taille](benchmark_results_2025-12-19_printed.png)
+
+Pour chaque fichier présent dans le répertoire `big_files`, le script lance trois itérations du test vers la cible spécifiée en paramètre. 
+À chaque exécution, il extrait automatiquement le débit moyen (Mbps), la latence et le RTT (exprimés en microsecondes, avec conversion depuis les milisecondes le cas échéant).
+Les valeurs issues des trois itérations sont ensuite moyennées afin de lisser les variations de mesure.
+
+
+Pour chaque mode, le script génère un fichier de sortie dans le répertoire results (`sendfile.dat` et `readfile.dat`). Chaque ligne de ces fichiers contient :
+1. la taille du fichier testé (octets),
+2. le débit moyen (Mbps),
+3. la latence moyenne (µs),
+4. le RTT moyen (µs).

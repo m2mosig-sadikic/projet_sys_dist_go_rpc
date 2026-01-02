@@ -3,12 +3,12 @@ package main
 import (
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/rpc"
-	"io"
-	"path/filepath"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 )
@@ -20,7 +20,7 @@ type PingArgs struct {
 
 type PingReply struct{}
 
-type PongArgs struct{
+type PongArgs struct {
 	Data []byte
 }
 
@@ -29,6 +29,8 @@ type PongReply struct{}
 type RPCNode struct {
 	pongChan chan time.Time
 	mu       sync.Mutex
+	fileCache map[string]*os.File
+	fileMu    sync.Mutex
 }
 
 type FileChunk struct {
@@ -138,40 +140,89 @@ func runPingPong(targetAddr, myListenAddr string, size int, iterations int, warm
 	return times, nil
 }
 
+func (n *RPCNode) getOrCreateFile(filename string) (*os.File, error) {
+	n.fileMu.Lock()
+	defer n.fileMu.Unlock()
+
+	if f, ok := n.fileCache[filename]; ok {
+		return f, nil
+	}
+
+	f, err := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY, 0644)
+	if err != nil {
+		return nil, err
+	}
+
+	if n.fileCache == nil {
+		n.fileCache = make(map[string]*os.File)
+	}
+	n.fileCache[filename] = f
+	return f, nil
+}
+
+func (n *RPCNode) closeFile(filename string) {
+	n.fileMu.Lock()
+	defer n.fileMu.Unlock()
+
+	if f, ok := n.fileCache[filename]; ok {
+		f.Sync()
+		f.Close()
+		delete(n.fileCache, filename)
+	}
+}
+
 // ouvre le fichier déposé, va jusqu'à l'offset et y écrit le chunk envoyé
 // parce que la tête de fonction suit le format d'une fonction RPC, la fonction est automatiquement reconnue
 func (n *RPCNode) ReceiveFileChunk(args *FileChunk, reply *FileChunkReply) error {
-	// f comme descripteur du fichier
-	f, err := os.OpenFile(args.Filename, os.O_CREATE|os.O_WRONLY, 0644)
+	f, err := n.getOrCreateFile(args.Filename)
 	if err != nil {
 		return fmt.Errorf("cannot open file: %v", err)
 	}
-	defer f.Close() // ferme le descripteur du fichier avant de sortir la fonction
 
-	if _, err := f.Seek(args.Offset, 0); err != nil {
-		return fmt.Errorf("seek error: %v", err)
-	}
-
-	if _, err := f.Write(args.Data); err != nil {
+	if _, err := f.WriteAt(args.Data, args.Offset); err != nil {
 		return fmt.Errorf("write error: %v", err)
 	}
 
 	if args.Final {
+		n.closeFile(args.Filename)
 		log.Printf("File %s fully received\n", args.Filename)
 	}
 	return nil
 }
 
+func computeChunkSize(fileSize int64) int {
+	const (
+		minChunk     = 64 * 1024        // 64 Ko
+		maxChunk     = 16 * 1024 * 1024 // 4 Mo
+		targetChunks = 1024             // nombre de chunks souhaité
+	)
+
+	// taille de chunk idéale = taille fichier / targetChunks
+	chunkSize := int(fileSize / targetChunks)
+
+	if chunkSize < minChunk {
+		return minChunk
+	} else if chunkSize > maxChunk {
+		return maxChunk
+	}
+	return chunkSize
+}
+
 // répartit le fichier fourni
 // appele la fonction RPC de recevoir chaque chunk pour reconstruire le fichier à l'autre côté
 func sendFile(client *rpc.Client, filepath, remoteFilename string) error {
-	const chunkSize = 64 * 1024 // 64 kB
-
 	f, err := os.Open(filepath)
 	if err != nil {
 		return fmt.Errorf("cannot open file: %v", err)
 	}
 	defer f.Close()
+
+	// const chunkSize = 1 * 1024 * 1024 * 1024 // 2 Go
+	stat, _ := os.Stat(filepath)
+	chunkSize := computeChunkSize(stat.Size())
+
+	const pipelineDepth = 4
+	pending := make([]*rpc.Call, 0, pipelineDepth)
 
 	buf := make([]byte, chunkSize) // crée une slice de la taille de chunkSize
 	offset := int64(0)
@@ -183,17 +234,29 @@ func sendFile(client *rpc.Client, filepath, remoteFilename string) error {
 		}
 
 		final := (err == io.EOF) // final true si fin du fichier trouvé dans le buffer
+		data := make([]byte, n)
+		copy(data, buf[:n])
 
 		chunk := &FileChunk{
 			Filename: remoteFilename,
 			Offset:   offset,
-			Data:     buf[:n],
+			Data:     data,
 			Final:    final,
 		}
 
 		var reply FileChunkReply
-		if err := client.Call("RPCNode.ReceiveFileChunk", chunk, &reply); err != nil {
-			return fmt.Errorf("RPC error while sending chunk: %v", err)
+
+		call := client.Go("RPCNode.ReceiveFileChunk", chunk, &reply, nil)
+		pending = append(pending, call)
+
+		if len(pending) >= pipelineDepth || final {
+			for _, c := range pending {
+				<-c.Done
+				if c.Error != nil {
+					return fmt.Errorf("RPC error: %v", c.Error)
+				}
+			}
+			pending = pending[:0]
 		}
 
 		offset += int64(n)
@@ -252,7 +315,6 @@ func readFileFromNode(targetAddr, remoteName string) ([]byte, error) {
 	return reply.Data, nil
 }
 
-
 func avg(durations []time.Duration) time.Duration {
 	if len(durations) == 0 {
 		return 0
@@ -285,7 +347,10 @@ func main() {
 	readFile := flag.String("readfile", "", "name of remote file to read")
 	flag.Parse()
 
-	node := &RPCNode{pongChan: make(chan time.Time, 100)}
+	node := &RPCNode{
+		pongChan:  make(chan time.Time, 100),
+		fileCache: make(map[string]*os.File),
+	}
 
 	if err := startRPCServer(*listen, node); err != nil {
 		fmt.Fprintf(os.Stderr, "Cannot start RPC server: %v\n", err)
@@ -305,7 +370,7 @@ func main() {
 	// Mode serveur seul
 	if *target == "" {
 		log.Println("Server mode: waiting...")
-		select{}
+		select {}
 	}
 
 	if *target == *listen {

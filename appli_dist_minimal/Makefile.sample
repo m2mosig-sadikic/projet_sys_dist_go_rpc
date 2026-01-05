@@ -1,0 +1,68 @@
+# Makefile simplifié pour l'indexation de textes
+# Utilise des chemins absolus basés sur $HOME pour compatibilité G5K
+# Les fichiers .idx sont créés dans le répertoire courant
+
+# Tâches indépendantes : créer un index pour chaque document
+doc1.idx:
+	grep -oE '\w+' ~/data/docs/doc1.txt 2>/dev/null | sort | uniq > doc1.idx || echo "empty" > doc1.idx
+
+doc2.idx:
+	grep -oE '\w+' ~/data/docs/doc2.txt 2>/dev/null | sort | uniq > doc2.idx || echo "empty" > doc2.idx
+
+doc3.idx:
+	grep -oE '\w+' ~/data/docs/doc3.txt 2>/dev/null | sort | uniq > doc3.idx || echo "empty" > doc3.idx
+
+doc4.idx:
+	grep -oE '\w+' ~/data/docs/doc4.txt 2>/dev/null | sort | uniq > doc4.idx || echo "empty" > doc4.idx
+
+doc5.idx:
+	grep -oE '\w+' ~/data/docs/doc5.txt 2>/dev/null | sort | uniq > doc5.idx || echo "empty" > doc5.idx
+
+doc6.idx:
+	grep -oE '\w+' ~/data/docs/doc6.txt 2>/dev/null | sort | uniq > doc6.idx || echo "empty" > doc6.idx
+
+doc7.idx:
+	grep -oE '\w+' ~/data/docs/doc7.txt 2>/dev/null | sort | uniq > doc7.idx || echo "empty" > doc7.idx
+
+doc8.idx:
+	grep -oE '\w+' ~/data/docs/doc8.txt 2>/dev/null | sort | uniq > doc8.idx || echo "empty" > doc8.idx
+
+doc9.idx:
+	grep -oE '\w+' ~/data/docs/doc9.txt 2>/dev/null | sort | uniq > doc9.idx || echo "empty" > doc9.idx
+
+doc10.idx:
+	grep -oE '\w+' ~/data/docs/doc10.txt 2>/dev/null | sort | uniq > doc10.idx || echo "empty" > doc10.idx
+
+doc11.idx:
+	grep -oE '\w+' ~/data/docs/doc11.txt 2>/dev/null | sort | uniq > doc11.idx || echo "empty" > doc11.idx
+
+doc12.idx:
+	grep -oE '\w+' ~/data/docs/doc12.txt 2>/dev/null | sort | uniq > doc12.idx || echo "empty" > doc12.idx
+
+doc13.idx:
+	grep -oE '\w+' ~/data/docs/doc13.txt 2>/dev/null | sort | uniq > doc13.idx || echo "empty" > doc13.idx
+
+doc14.idx:
+	grep -oE '\w+' ~/data/docs/doc14.txt 2>/dev/null | sort | uniq > doc14.idx || echo "empty" > doc14.idx
+
+doc15.idx:
+	grep -oE '\w+' ~/data/docs/doc15.txt 2>/dev/null | sort | uniq > doc15.idx || echo "empty" > doc15.idx
+
+doc16.idx:
+	grep -oE '\w+' ~/data/docs/doc16.txt 2>/dev/null | sort | uniq > doc16.idx || echo "empty" > doc16.idx
+
+doc17.idx:
+	grep -oE '\w+' ~/data/docs/doc17.txt 2>/dev/null | sort | uniq > doc17.idx || echo "empty" > doc17.idx
+
+doc18.idx:
+	grep -oE '\w+' ~/data/docs/doc18.txt 2>/dev/null | sort | uniq > doc18.idx || echo "empty" > doc18.idx
+
+doc19.idx:
+	grep -oE '\w+' ~/data/docs/doc19.txt 2>/dev/null | sort | uniq > doc19.idx || echo "empty" > doc19.idx
+
+doc20.idx:
+	grep -oE '\w+' ~/data/docs/doc20.txt 2>/dev/null | sort | uniq > doc20.idx || echo "empty" > doc20.idx
+
+# Tâche finale : fusionner tous les index
+global.idx: doc1.idx doc2.idx doc3.idx doc4.idx doc5.idx doc6.idx doc7.idx doc8.idx doc9.idx doc10.idx doc11.idx doc12.idx doc13.idx doc14.idx doc15.idx doc16.idx doc17.idx doc18.idx doc19.idx doc20.idx
+	cat doc1.idx doc2.idx doc3.idx doc4.idx doc5.idx doc6.idx doc7.idx doc8.idx doc9.idx doc10.idx doc11.idx doc12.idx doc13.idx doc14.idx doc15.idx doc16.idx doc17.idx doc18.idx doc19.idx doc20.idx | sort | uniq > global.idx

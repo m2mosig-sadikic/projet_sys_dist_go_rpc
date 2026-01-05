@@ -281,7 +281,7 @@ La procédure de déploiement est automatisée par le script `experiments/run_si
 
 Le graphique suivant présente le temps d'exécution moyen en fonction du nombre de workers pour le site Nancy (cluster Gros) :
 
-![Temps d'exécution](results/execution_time.png)
+![Temps d'exécution](appli_dist_minimal/results/execution_time.png)
 
 Figure 6 : Temps d'exécution en fonction du nombre de workers
 
@@ -314,7 +314,7 @@ L'**efficacité** mesure l'utilisation des ressources :
 E(n) = S(n) / n
 ```
 
-![Speedup](results/speedup.png)
+![Speedup](appli_dist_minimal/results/speedup.png)
 
 Figure 7 : Speedup et efficacité en fonction du nombre de workers
 
@@ -414,9 +414,9 @@ k_cpu = (T_exec(1) - T_IO_total - T_global - T_comm(1)) / Somme(Size_i)
 
 Le graphique suivant compare les prédictions du modèle avec les mesures expérimentales :
 
-![Comparaison théorique et expérimentale](results/theo_vs_exp_nancy.png)
+![Comparaison théorique et expérimentale](appli_dist_minimal/results/theo_vs_exp_nancy.png)
 
-Figure 8 : Comparaison entre le modèle théorique et les mesures expérimentales
+Figure 8 : Comparaison entre le modèle théorique et les mesures expérimentales (gauche : temps d'exécution, droite : analyse des écarts)
 
 | Workers | T_exp (ms) | T_theo (ms) | Écart (ms) | Écart (%) |
 |---------|------------|-------------|------------|-----------|

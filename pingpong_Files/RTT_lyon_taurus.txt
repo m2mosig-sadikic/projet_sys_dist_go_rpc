@@ -1,0 +1,4 @@
+RTT Lyon (Taurus) - 30 mesures
+Moyenne: 2275868 ns
+Moyenne: 2275 us
+Moyenne: "scale=3 ms

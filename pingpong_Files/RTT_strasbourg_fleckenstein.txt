@@ -1,0 +1,4 @@
+RTT Strasbourg (Fleckenstein) - 30 mesures
+Moyenne: 2280403 ns
+Moyenne: 2280 us
+Moyenne: "scale=3 ms

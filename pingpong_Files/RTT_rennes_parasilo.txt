@@ -1,0 +1,4 @@
+RTT Rennes (Parasilo) - 30 mesures
+Moyenne: 1983377 ns
+Moyenne: 1983 us
+Moyenne: "scale=3 ms

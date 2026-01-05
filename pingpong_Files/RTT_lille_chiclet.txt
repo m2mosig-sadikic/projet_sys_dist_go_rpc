@@ -1,0 +1,4 @@
+RTT Lille (Chiclet) - 30 mesures
+Moyenne: 1825309 ns
+Moyenne: 1825 us
+Moyenne: "scale=3 ms

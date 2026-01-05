@@ -411,5 +411,3 @@ python3 scripts/generate_docs.py -n 20
 3. Amdahl, G. M. (1967). "Validity of the single processor approach to achieving large scale computing capabilities"
 
 ---
-
-**Date de rédaction** : Janvier 2025

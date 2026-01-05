@@ -2,11 +2,14 @@
 
 ## Projet : Makefile Distribué avec Go RPC sur Grid5000
 
-**Cours** : Systèmes Distribués — Ensimag 2024-2025
+**Cours** : Systèmes Distribués — Ensimag 2025-2026
 
-**Membres de l'équipe** : [À compléter]
-
-**Dépôt GitLab** : [À compléter]
+**Membres de l'équipe** :
+- AIT ALI Chaima
+- NURNBERG Arthur
+- SADIKI Chayma
+- WANGA KOUDJO Dalice
+- WOUAMBA Roy
 
 ---
 

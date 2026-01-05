@@ -163,74 +163,44 @@ Exemple de calcul automatique par le programme :
 Les valeurs réelles dépendent du site et des nœuds Grid5000.
 
 ## 11. Envoyer des fichiers
-Il existe désormais deux nouvelles options qui permettent d'envoyer des fichiers.
+Ce programme Go permet de gérer l’envoi et la réception de fichiers en mode client–serveur via des paramètres en ligne de commande :
 
-Avec `-sendfile`, on peut envoyer le fichier avec le chemin donné. La durée d'envoi du fichier sera automatiquement mesurée.
+### Modes de fonctionnement
+- Mode serveur (-mode=server)
 
-En plus, avec `-remotename`, on peut spécifier le nom correspondant sur le serveur lorsque le fichier est reçu.
+Lance un serveur écoutant sur le port défini (-port, par défaut : `9002`).
+Les fichiers sont stockés dans le répertoire indiqué par -data (créé automatiquement s’il n’existe pas).
 
-Sur le serveur:
-```bash
-./pingpong listen 0.0.0.0:9000
-```
-Sur le client:
-```bash
-./pingpong -listen 0.0.0.0:9001 -target <premier-node> -sendfile ./file_to_send.txt -remotename remote_name.txt
-```
-#### Exemple
-```bash
-./pingpong -listen 0.0.0.0:9001 -target gros-76.nancy.grid5000.fr:9000 -sendfile pingpong.go -remotename sent.go
-```
-<br>
+Options disponibles du programme pingpong_file
 
-Exemple de sortie donnée par le programme:
-```
-2025/11/16 13:12:28 RPC server listening on 0.0.0.0:9001
-2025/11/16 13:12:28 Using callback address: gros-84.nancy.grid5000.fr:9001
-2025/11/16 13:12:28 File transfer complete
-2025/11/16 13:12:28 Transferred 8282 bytes in 8.453526ms → 7.84 Mbps
-```
-## 12. Recevoir des fichiers
-Il est aussi possible de recevoir les contenus des fichiers du serveur.
+Le programme accepte plusieurs options permettant de définir son comportement en mode client ou serveur. Ces paramètres configurent notamment le rôle du programme, le port réseau utilisé, l’adresse du serveur distant, ainsi que les chemins des fichiers et du répertoire de données.
 
-Avec `-readfile` et le chemin du fichier demandé on peut récupérer un fichier. Par défaut, le contenu sera affiché dans le `stdout`.
+- `-mode` : définit le rôle, soit server, soit client
+- `-port` : précise le port d’écoute du serveur (par défaut : 9002)
+- `-server` : adresse et port du serveur à contacter en mode client
+- `-data` : répertoire local pour stocker ou lire les fichiers (par défaut : ./data)
+- `-file` : nom du fichier à transférer en mode client
+- `-size` : taille du fichier à envoyer (option définie mais dépend de l’implémentation réelle)
 
-Si on veut enregistrer le contenu du fichier dans un fichier locale, c'est possible avec l'option `-remotename`. Ici cette option sert à spécifier le nom du fichier local. Le fichier sera sauvegardé dans le répertoire actuel du client.
+Principes généraux
+1. Le serveur attend des connexions entrantes et gère les fichiers dans le répertoire partagé.
+2. Le client contacte le serveur et lui transmet le fichier à envoyer (ou en télécharge un, selon l’implémentation précise des fonctions client() et server()).
+3. Les permissions du répertoire sont configurées en 0755 pour assurer l’accessibilité.
 
-#### Exemple
-```bash
-./pingpong -target gros-76.nancy.grid5000.fr:9000 -readfile file_to_read.txt
-```
-La sortie du client:
-```
-2025/11/16 14:33:32 RPC server listening on 0.0.0.0:9000
-2025/11/16 14:33:32 Using callback address: gros-84.nancy.grid5000.fr:9000
-Contents of remote file 'file_to_read.txt' (25 bytes):
-this is the file to read
-```
-Avec `-remotename`:
-```bash
-./pingpong -target gros-76.nancy.grid5000.fr:9000 -readfile file_to_read.txt -remotename file_to_save.txt
-```
-<br>
+## 12. Résultats des tests
 
-La sortie du client:
-```
-2025/11/16 14:33:41 RPC server listening on 0.0.0.0:9000
-2025/11/16 14:33:41 Using callback address: gros-84.nancy.grid5000.fr:9000
-2025/11/16 14:33:41 Remote file 'file_to_read.txt' saved locally as 'file_to_save.txt' (25 bytes)
-```
+La commande `./run_pingpong_file.sh <site> <node1> <node2>` lance les benchmark automatiques avec des différentes tailles. 
+- `<site>` : identifiant du site de test
+- `<node1>` : nœud jouant le rôle de client
+- `<node2>` : nœud jouant le rôle de serveur
 
-## 13. Résultats des tests
-![Benchmark avec tailles entre 1 Mégaoctet et 10 Gigaoctets avec 3 rondes par taille](benchmark_results_2025-12-19_printed.png)
+Le Démarrage du serveur est fait sur `<node2>` via :
+`./pingpong_file -mode server -port 9002 -data ./data`
 
-Pour chaque fichier présent dans le répertoire `big_files`, le script lance trois itérations du test vers la cible spécifiée en paramètre. 
-À chaque exécution, il extrait automatiquement le débit moyen (Mbps), la latence et le RTT (exprimés en microsecondes, avec conversion depuis les milisecondes le cas échéant).
-Les valeurs issues des trois itérations sont ensuite moyennées afin de lisser les variations de mesure.
+Le Benchmark teste des tailles entre 1 Octet et 100 Mégaoctets avec multiples rondes par taille. Pour chaque fichier présent dans le répertoire des fichiers préparés, le script lance plusières fois du test vers la cible spécifiée en paramètre. 
 
+À chaque exécution, il extrait automatiquement la latence avec qui les autres valeurs seront calculées automatiquement plus tard. Les valeurs sont ensuite moyennées afin de lisser les variations de mesure.
 
-Pour chaque mode, le script génère un fichier de sortie dans le répertoire results (`sendfile.dat` et `readfile.dat`). Chaque ligne de ces fichiers contient :
-1. la taille du fichier testé (octets),
-2. le débit moyen (Mbps),
-3. la latence moyenne (µs),
-4. le RTT moyen (µs).
+![Le Débit avec tailles entre 1 Octet et 100 Mégaoctets avec multiples rondes par taille](res/benchmark_throughput.png)
+![La latence avec tailles entre 1 Octet et 100 Mégaoctets avec multiples rondes par taille](res/benchmark_latency.png )
+![Le RTT avec tailles entre 1 Octet et 100 Mégaoctets avec multiples rondes par taille](res/benchmark_rtt.png)
